@@ -9,7 +9,7 @@ export default defineSchema({
     description: v.string(),
     category: v.string(), // ex.: "Restaurante", "Foodtruck", "Loja", "Evento"
     priceCents: v.number(), // preço unitário em centavos de real
-    nfcExtraCents: v.number(), // acréscimo por unidade com NFC
+    nfcExtraCents: v.number(), // campo legado; o NFC está incluído no preço
     active: v.boolean(),
   }).index("by_key", ["key"]),
 

@@ -15,7 +15,7 @@ const SEED = [
     description: "Cartão limpo com QR centralizado e sua logo no topo.",
     category: "Restaurante",
     priceCents: 4900,
-    nfcExtraCents: 1500,
+    nfcExtraCents: 0,
   },
   {
     key: "faixa",
@@ -23,7 +23,7 @@ const SEED = [
     description: "Faixa de cor lateral, ótimo para balcões e mesas.",
     category: "Loja",
     priceCents: 5400,
-    nfcExtraCents: 1500,
+    nfcExtraCents: 0,
   },
   {
     key: "foodtruck",
@@ -31,7 +31,7 @@ const SEED = [
     description: "Visual vibrante e chamada grande para pedir pelo celular.",
     category: "Foodtruck",
     priceCents: 5900,
-    nfcExtraCents: 1500,
+    nfcExtraCents: 0,
   },
   {
     key: "minimal",
@@ -39,7 +39,7 @@ const SEED = [
     description: "Fundo claro, tipografia discreta e QR em destaque.",
     category: "Café",
     priceCents: 4500,
-    nfcExtraCents: 1500,
+    nfcExtraCents: 0,
   },
   {
     key: "evento",
@@ -47,7 +47,7 @@ const SEED = [
     description: "Moldura escura com destaque para o título do evento.",
     category: "Evento",
     priceCents: 6200,
-    nfcExtraCents: 1500,
+    nfcExtraCents: 0,
   },
   {
     key: "tag-nfc",

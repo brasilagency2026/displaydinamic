@@ -41,7 +41,6 @@ export const create = mutation({
     primaryColor: v.string(),
     secondaryColor: v.string(),
     quantity: v.number(),
-    withNfc: v.boolean(),
     destinationUrl: v.string(),
     shippingAddress: v.string(),
     logoStorageId: v.optional(v.id("_storage")),
@@ -59,8 +58,7 @@ export const create = mutation({
       throw new Error("E-mail inválido");
     }
 
-    const unit = design.priceCents + (args.withNfc ? design.nfcExtraCents : 0);
-    const totalCents = unit * quantity;
+    const totalCents = design.priceCents * quantity;
 
     // slug único para o link curto
     let slug = randomString(6);
@@ -93,7 +91,7 @@ export const create = mutation({
       primaryColor: args.primaryColor,
       secondaryColor: args.secondaryColor,
       quantity,
-      withNfc: args.withNfc,
+      withNfc: true,
       totalCents,
       status: "aguardando_pagamento",
       shippingAddress: args.shippingAddress.trim(),

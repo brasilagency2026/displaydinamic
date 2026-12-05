@@ -23,7 +23,6 @@ export default function Customize() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [destinationUrl, setDestinationUrl] = useState("");
-  const [withNfc, setWithNfc] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [customerName, setCustomerName] = useState("");
   const [email, setEmail] = useState("");
@@ -40,9 +39,8 @@ export default function Customize() {
 
   const total = useMemo(() => {
     if (!design) return 0;
-    const unit = design.priceCents + (withNfc ? design.nfcExtraCents : 0);
-    return unit * Math.max(1, quantity);
-  }, [design, withNfc, quantity]);
+    return design.priceCents * Math.max(1, quantity);
+  }, [design, quantity]);
 
   function onLogoChange(file: File | null) {
     setError(null);
@@ -83,7 +81,6 @@ export default function Customize() {
         primaryColor,
         secondaryColor,
         quantity,
-        withNfc,
         destinationUrl,
         shippingAddress,
         logoStorageId,
@@ -138,7 +135,7 @@ export default function Customize() {
             secondaryColor={secondaryColor}
             logoUrl={logoPreview}
             qrUrl={`${window.location.origin}/q/exemplo`}
-            withNfc={withNfc}
+            withNfc
           />
           <p className="hint">O QR real é gerado após o pedido.</p>
         </div>
@@ -221,15 +218,6 @@ export default function Customize() {
             />
           </label>
           <p className="hint">Você poderá trocar esse destino a qualquer momento.</p>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={withNfc}
-              onChange={(e) => setWithNfc(e.target.checked)}
-            />
-            Incluir chip NFC (+ {brl(design.nfcExtraCents)} por unidade) — usa o mesmo
-            link do QR code
-          </label>
         </fieldset>
 
         <fieldset>

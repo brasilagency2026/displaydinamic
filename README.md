@@ -6,7 +6,7 @@ bibliothèque de designs, personnalisation avec logo, paiement **Mercado Pago**,
 ## Fonctionnement
 
 1. Le client choisit un design et le personnalise (textes, couleurs, logo) avec un aperçu en direct.
-2. Il indique l'URL de destination du QR, la quantité, l'option NFC et l'adresse de livraison.
+2. Il indique l'URL de destination du QR (également utilisée par la puce NFC incluse), la quantité et l'adresse de livraison.
 3. La commande est créée dans Convex (le prix est recalculé côté serveur), puis le client est redirigé vers Mercado Pago (Checkout Pro, API Orders).
 4. Le webhook Mercado Pago confirme le paiement après avoir reconsulté l'order via l'API Mercado Pago et vérifié le statut, la devise et le montant.
 5. Le client garde un **lien magique** `/pedido/<token>` : suivi du statut, envoi de logo/fichiers, changement de l'URL de destination, téléchargement du QR en SVG.
