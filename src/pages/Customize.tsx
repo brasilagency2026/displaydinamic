@@ -89,15 +89,15 @@ export default function Customize() {
         logoStorageId,
       });
 
-      const response = await fetch("/api/create-preference", {
+      const response = await fetch("/api/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId: order.orderId, token: order.token }),
       });
 
       if (response.ok) {
-        const { initPoint } = (await response.json()) as { initPoint: string };
-        window.location.href = initPoint;
+        const { checkoutUrl } = (await response.json()) as { checkoutUrl: string };
+        window.location.href = checkoutUrl;
         return;
       }
       // Pedido criado, mas o pagamento não iniciou: o cliente paga pela página do pedido

@@ -65,14 +65,14 @@ export default function Order() {
 
   async function payNow() {
     await run(async () => {
-      const response = await fetch("/api/create-preference", {
+      const response = await fetch("/api/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId: order!._id, token }),
       });
       if (!response.ok) throw new Error("Não foi possível iniciar o pagamento.");
-      const { initPoint } = (await response.json()) as { initPoint: string };
-      window.location.href = initPoint;
+      const { checkoutUrl } = (await response.json()) as { checkoutUrl: string };
+      window.location.href = checkoutUrl;
     }, "");
   }
 

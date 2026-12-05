@@ -7,8 +7,8 @@ bibliothèque de designs, personnalisation avec logo, paiement **Mercado Pago**,
 
 1. Le client choisit un design et le personnalise (textes, couleurs, logo) avec un aperçu en direct.
 2. Il indique l'URL de destination du QR, la quantité, l'option NFC et l'adresse de livraison.
-3. La commande est créée dans Convex (le prix est recalculé côté serveur), puis le client est redirigé vers Mercado Pago (Checkout Pro).
-4. Le webhook Mercado Pago confirme le paiement (le paiement est re-vérifié via l'API Mercado Pago, et le montant doit correspondre).
+3. La commande est créée dans Convex (le prix est recalculé côté serveur), puis le client est redirigé vers Mercado Pago (Checkout Pro, API Orders).
+4. Le webhook Mercado Pago confirme le paiement après avoir reconsulté l'order via l'API Mercado Pago et vérifié le statut, la devise et le montant.
 5. Le client garde un **lien magique** `/pedido/<token>` : suivi du statut, envoi de logo/fichiers, changement de l'URL de destination, téléchargement du QR en SVG.
 6. Le QR (et la puce NFC) pointe vers `/q/<slug>` : une fonction Vercel lit la destination dans Convex, compte le scan et redirige (302). Changer la destination ne demande aucune réimpression.
 
@@ -32,12 +32,12 @@ Les fonctions `api/` (redirection QR, paiement) tournent sur Vercel : en local, 
 1. Poussez le dépôt sur GitHub et importez-le dans Vercel (framework Vite détecté).
 2. Variables d'environnement Vercel : `VITE_CONVEX_URL`, `CONVEX_URL`, `SERVER_SECRET`, `MP_ACCESS_TOKEN`, `SITE_URL` (URL publique, sans slash final).
 3. Déployez Convex en production : `npx convex deploy` (et `npx convex env set SERVER_SECRET ...` sur le déploiement de prod, même valeur que sur Vercel).
-4. Mercado Pago : la `notification_url` est envoyée à chaque paiement (`SITE_URL/api/mp-webhook`) ; vérifiez dans le tableau de bord développeur que les notifications « Paiements » sont actives.
+4. Mercado Pago : le `callback_url` est envoyé à chaque order (`SITE_URL/api/mp-webhook`) ; activez les notifications « Orders » dans le tableau de bord développeur.
 
 ## Structure
 
 - `convex/` : schéma, designs (catalogue + seed), commandes, liens dynamiques, uploads.
-- `api/` : `q/[slug]` (redirection QR/NFC), `create-preference` (Mercado Pago), `mp-webhook`.
+- `api/` : `q/[slug]` (redirection QR/NFC), `create-order` (Mercado Pago Checkout Pro), `mp-webhook`.
 - `src/` : pages (`Home`, `Customize`, `Order`) et `DisplayPreview` (aperçu SVG des 6 modèles, QR vectoriel).
 
 ## Pas encore fait (prochaines étapes)
