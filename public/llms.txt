@@ -1,7 +1,7 @@
 # DisplayQR
 
 > DisplayQR — displays de mesa personalizados com QR code dinâmico e chip NFC.
-> Cada display leva uma URL curta própria (https://displayja.com.br/q/<slug>)
+> Cada display leva uma URL curta própria (https://www.displayja.com.br/q/<slug>)
 > que redireciona para o destino escolhido pelo cliente. O destino pode ser alterado
 > a qualquer momento pela página do pedido, sem reimprimir a peça. O chip NFC grava a
 > mesma URL. Personalização de logo, cores, textos e chamada para ação, com
@@ -37,13 +37,13 @@ Preço unitário em BRL. NFC incluído em todos os modelos. Pedidos de 1 a 500 u
 
 ## Páginas
 
-- [Início](https://displayja.com.br/): biblioteca de modelos, como funciona e personalização.
-- [Clássico](https://displayja.com.br/personalizar/classico)
-- [Faixa](https://displayja.com.br/personalizar/faixa)
-- [Foodtruck](https://displayja.com.br/personalizar/foodtruck)
-- [Minimal](https://displayja.com.br/personalizar/minimal)
-- [Evento](https://displayja.com.br/personalizar/evento)
-- [Toque e Escaneie](https://displayja.com.br/personalizar/tag-nfc)
+- [Início](https://www.displayja.com.br/): biblioteca de modelos, como funciona e personalização.
+- [Clássico](https://www.displayja.com.br/personalizar/classico)
+- [Faixa](https://www.displayja.com.br/personalizar/faixa)
+- [Foodtruck](https://www.displayja.com.br/personalizar/foodtruck)
+- [Minimal](https://www.displayja.com.br/personalizar/minimal)
+- [Evento](https://www.displayja.com.br/personalizar/evento)
+- [Toque e Escaneie](https://www.displayja.com.br/personalizar/tag-nfc)
 
 ## Perguntas frequentes
 

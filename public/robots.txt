@@ -1,5 +1,5 @@
 # robots.txt — DisplayQR
-# Domínio base: https://displayja.com.br
+# Domínio base: https://www.displayja.com.br
 # Troque o domínio acima e no Sitemap se publicar em outro endereço.
 
 User-agent: *
@@ -40,4 +40,4 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://displayja.com.br/sitemap.xml
+Sitemap: https://www.displayja.com.br/sitemap.xml
