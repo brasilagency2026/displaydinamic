@@ -7,20 +7,41 @@ export default defineSchema({
     key: v.string(), // chave do template visual no front-end
     name: v.string(),
     description: v.string(),
+    longDescription: v.optional(v.string()),
     category: v.string(), // ex.: "Restaurante", "Foodtruck", "Loja", "Evento"
     priceCents: v.number(), // preço unitário em centavos de real
     nfcExtraCents: v.number(), // campo legado; o NFC está incluído no preço
+    template: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
+    imageStorageIds: v.optional(v.array(v.id("_storage"))),
+    imageLinkTypes: v.optional(v.array(v.string())),
+    galleryImageStorageIds: v.optional(v.array(v.id("_storage"))),
     active: v.boolean(),
+    archived: v.optional(v.boolean()),
   }).index("by_key", ["key"]),
+
+  businessCategories: defineTable({
+    name: v.string(),
+    linkTypes: v.array(v.string()),
+  }).index("by_name", ["name"]),
 
   // Pedidos de display
   orders: defineTable({
     token: v.string(), // link mágico do cliente
     designKey: v.string(),
+    designTemplate: v.optional(v.string()),
+    selectedDesignImageStorageId: v.optional(v.id("_storage")),
     customerName: v.string(),
+    customerDocumentType: v.optional(
+      v.union(v.literal("CPF"), v.literal("CNPJ")),
+    ),
+    customerDocument: v.optional(v.string()),
     email: v.string(),
     phone: v.optional(v.string()),
     businessName: v.string(),
+    businessCategory: v.optional(v.string()),
+    destinationType: v.optional(v.string()),
+    personalizationNotes: v.optional(v.string()),
     tagline: v.string(),
     callToAction: v.string(),
     primaryColor: v.string(),

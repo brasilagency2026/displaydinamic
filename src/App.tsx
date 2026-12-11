@@ -2,17 +2,24 @@ import { Link, Route, Routes } from "react-router-dom";
 import Home from "./pages/Home";
 import Customize from "./pages/Customize";
 import Order from "./pages/Order";
+import Admin from "./pages/Admin";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+import Demo from "./pages/Demo";
 
 export default function App() {
   return (
     <div className="app">
       <header className="header">
         <Link to="/" className="brand">
-          Display<span>QR</span>
+          Display<span>Já</span>
         </Link>
         <nav>
           <a href="/#como-funciona">Como funciona</a>
           <a href="/#modelos">Modelos</a>
+          <Link to="/quem-somos">Quem somos</Link>
+          <Link to="/contato">Contato</Link>
+          <Link to="/demo">Demo QR</Link>
         </nav>
       </header>
       <main>
@@ -20,6 +27,10 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/personalizar/:key" element={<Customize />} />
           <Route path="/pedido/:token" element={<Order />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/quem-somos" element={<About />} />
+          <Route path="/contato" element={<Contact />} />
+          <Route path="/demo" element={<Demo />} />
           <Route
             path="*"
             element={
@@ -34,7 +45,11 @@ export default function App() {
         </Routes>
       </main>
       <footer className="footer">
-        <p>DisplayQR — displays com QR code dinâmico e NFC para o seu negócio.</p>
+        <p>
+          DisplayJá — displays com QR code e NFC para o seu negócio.{" "}
+          <Link to="/quem-somos">Quem somos</Link> ·{" "}
+          <Link to="/contato">Contato</Link>
+        </p>
       </footer>
     </div>
   );

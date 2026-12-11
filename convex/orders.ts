@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { paginationOptsValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
 
 function randomString(length: number): string {
@@ -9,6 +10,8 @@ function randomString(length: number): string {
   for (let i = 0; i < length; i++) out += chars[bytes[i] % chars.length];
   return out;
 }
+
+const DEMO_REDIRECT_SLUG = "displayjaqr";
 
 function assertSecret(secret: string) {
   if (!process.env.SERVER_SECRET || secret !== process.env.SERVER_SECRET) {
@@ -28,14 +31,65 @@ function normalizeUrl(input: string): string {
   return url.toString();
 }
 
+function normalizeDemoDestination(type: string, input: string): string {
+  const value = input.trim();
+  if (!value || value.length > 2000) throw new Error("Destino inválido");
+
+  if (type === "whatsapp") {
+    const digits = value.replace(/\D/g, "");
+    if (digits.length < 8 || digits.length > 15) {
+      throw new Error("Informe o número do WhatsApp com DDI e DDD.");
+    }
+    return `https://wa.me/${digits}`;
+  }
+
+  if (type === "instagram" || type === "facebook" || type === "tiktok") {
+    const platform =
+      type === "instagram"
+        ? { hosts: ["instagram.com", "www.instagram.com"], base: "https://www.instagram.com/", pattern: /^[A-Za-z0-9._]{1,30}$/ }
+        : type === "facebook"
+          ? { hosts: ["facebook.com", "www.facebook.com", "m.facebook.com"], base: "https://www.facebook.com/", pattern: /^[A-Za-z0-9.]{1,100}$/ }
+          : { hosts: ["tiktok.com", "www.tiktok.com"], base: "https://www.tiktok.com/@", pattern: /^[A-Za-z0-9._]{2,24}$/ };
+    if (/^https?:\/\//i.test(value)) {
+      const url = new URL(normalizeUrl(value));
+      if (!platform.hosts.includes(url.hostname.toLowerCase())) {
+        throw new Error("Le lien ne correspond pas au réseau social sélectionné.");
+      }
+      return url.toString();
+    }
+    const identifier = value.replace(/^@/, "");
+    if (!platform.pattern.test(identifier)) throw new Error("Identifiant de profil invalide.");
+    return `${platform.base}${identifier}`;
+  }
+
+  const url = new URL(normalizeUrl(value));
+  if (type === "youtube" && !["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"].includes(url.hostname.toLowerCase())) {
+    throw new Error("Saisissez un lien YouTube valide.");
+  }
+  if (
+    type === "mercadolivre_payment" &&
+    !["mercadolivre.com.br", "www.mercadolivre.com.br", "mercadolivre.com", "www.mercadolivre.com", "mpago.la", "www.mercadopago.com.br", "mercadopago.com.br"].includes(url.hostname.toLowerCase())
+  ) {
+    throw new Error("Saisissez un lien de paiement Mercado Livre/Mercado Pago.");
+  }
+  return url.toString();
+}
+
 // Cria o pedido + o link dinâmico. O preço é recalculado aqui (nunca confiar no cliente).
 export const create = mutation({
   args: {
     designKey: v.string(),
+    selectedDesignImageStorageId: v.optional(v.id("_storage")),
     customerName: v.string(),
+    customerDocumentType: v.union(v.literal("CPF"), v.literal("CNPJ")),
+    customerDocument: v.string(),
     email: v.string(),
     phone: v.optional(v.string()),
     businessName: v.string(),
+    businessCategory: v.optional(v.string()),
+    destinationType: v.optional(v.string()),
+    personalizationNotes: v.optional(v.string()),
+    personalizationFileStorageId: v.optional(v.id("_storage")),
     tagline: v.string(),
     callToAction: v.string(),
     primaryColor: v.string(),
@@ -51,11 +105,52 @@ export const create = mutation({
       .withIndex("by_key", (q) => q.eq("key", args.designKey))
       .unique();
     if (!design || !design.active) throw new Error("Design não encontrado");
+    const designImageStorageIds =
+      design.imageStorageIds?.length
+        ? design.imageStorageIds
+        : design.imageStorageId
+          ? [design.imageStorageId]
+          : [];
+    if (
+      args.selectedDesignImageStorageId &&
+      !designImageStorageIds.includes(args.selectedDesignImageStorageId)
+    ) {
+      throw new Error("A foto escolhida não pertence a este modelo");
+    }
 
     const quantity = Math.floor(args.quantity);
     if (quantity < 1 || quantity > 500) throw new Error("Quantidade inválida");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(args.email)) {
       throw new Error("E-mail inválido");
+    }
+    if (!args.businessName.trim() || args.businessName.trim().length > 60) {
+      throw new Error("Nome do negócio inválido");
+    }
+    if ((args.businessCategory === undefined) !== (args.destinationType === undefined)) {
+      throw new Error("Informe a categoria do comércio e o tipo de link");
+    }
+    const businessCategory = args.businessCategory;
+    const destinationType = args.destinationType;
+    if (businessCategory !== undefined && destinationType !== undefined) {
+      const category = await ctx.db
+        .query("businessCategories")
+        .withIndex("by_name", (q) => q.eq("name", businessCategory))
+        .unique();
+      if (!category || !category.linkTypes.includes(destinationType)) {
+        throw new Error("Categoria do comércio ou tipo de link inválido");
+      }
+    }
+    const customerDocument = args.customerDocument.replace(/\D/g, "");
+    const expectedDocumentLength = args.customerDocumentType === "CPF" ? 11 : 14;
+    if (customerDocument.length !== expectedDocumentLength) {
+      throw new Error(`${args.customerDocumentType} inválido`);
+    }
+    const personalizationNotes = args.personalizationNotes?.trim() ?? "";
+    if (personalizationNotes.length > 1000) {
+      throw new Error("Descrição da personalização muito longa");
+    }
+    if (args.designKey === "customizado" && !personalizationNotes) {
+      throw new Error("Descreva o seu comércio e a personalização desejada");
     }
 
     const totalCents = design.priceCents * quantity;
@@ -82,10 +177,17 @@ export const create = mutation({
     const orderId = await ctx.db.insert("orders", {
       token,
       designKey: args.designKey,
+      designTemplate: design.template ?? design.key,
+      selectedDesignImageStorageId: args.selectedDesignImageStorageId,
       customerName: args.customerName.trim(),
+      customerDocumentType: args.customerDocumentType,
+      customerDocument,
       email: args.email.trim().toLowerCase(),
       phone: args.phone?.trim() || undefined,
       businessName: args.businessName.trim(),
+      businessCategory: args.businessCategory,
+      destinationType: args.destinationType,
+      personalizationNotes,
       tagline: args.tagline.trim(),
       callToAction: args.callToAction.trim(),
       primaryColor: args.primaryColor,
@@ -96,11 +198,51 @@ export const create = mutation({
       status: "aguardando_pagamento",
       shippingAddress: args.shippingAddress.trim(),
       logoStorageId: args.logoStorageId,
-      extraFileIds: [],
+      extraFileIds: args.personalizationFileStorageId
+        ? [args.personalizationFileStorageId]
+        : [],
       linkId,
     });
 
     return { orderId, token, totalCents, title: `${design.name} (${quantity}x)` };
+  },
+});
+
+export const createDemoRedirect = mutation({
+  args: {
+    secret: v.string(),
+    destinationType: v.union(
+      v.literal("url"),
+      v.literal("whatsapp"),
+      v.literal("instagram"),
+      v.literal("youtube"),
+      v.literal("facebook"),
+      v.literal("tiktok"),
+      v.literal("mercadolivre_payment"),
+    ),
+    destination: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertSecret(args.secret);
+    const destinationUrl = normalizeDemoDestination(
+      args.destinationType,
+      args.destination,
+    );
+    const existing = await ctx.db
+      .query("links")
+      .withIndex("by_slug", (q) => q.eq("slug", DEMO_REDIRECT_SLUG))
+      .unique();
+    if (existing) {
+      await ctx.db.patch(existing._id, { destinationUrl, active: true });
+    } else {
+      await ctx.db.insert("links", {
+        slug: DEMO_REDIRECT_SLUG,
+        destinationUrl,
+        active: true,
+        scans: 0,
+      });
+    }
+    return { slug: DEMO_REDIRECT_SLUG, destinationUrl };
   },
 });
 
@@ -117,6 +259,9 @@ export const getByToken = query({
     const logoUrl = order.logoStorageId
       ? await ctx.storage.getUrl(order.logoStorageId)
       : null;
+    const selectedDesignImageUrl = order.selectedDesignImageStorageId
+      ? await ctx.storage.getUrl(order.selectedDesignImageStorageId)
+      : null;
     const extraFiles = await Promise.all(
       order.extraFileIds.map(async (id) => ({
         id,
@@ -126,6 +271,7 @@ export const getByToken = query({
     return {
       ...order,
       logoUrl,
+      selectedDesignImageUrl,
       extraFiles,
       slug: link?.slug ?? "",
       destinationUrl: link?.destinationUrl ?? "",
@@ -206,6 +352,103 @@ export const getForPayment = query({
       designKey: order.designKey,
       status: order.status,
     };
+  },
+});
+
+export const listAdmin = query({
+  args: {
+    secret: v.string(),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { secret, paginationOpts }) => {
+    assertSecret(secret);
+    const result = await ctx.db
+      .query("orders")
+      .order("desc")
+      .paginate(paginationOpts);
+
+    const page = await Promise.all(
+      result.page.map(async (order) => {
+        const [link, design] = await Promise.all([
+          ctx.db.get(order.linkId),
+          ctx.db
+            .query("designs")
+            .withIndex("by_key", (q) => q.eq("key", order.designKey))
+            .unique(),
+        ]);
+        const [logoUrl, selectedDesignImageUrl, extraFiles] = await Promise.all([
+          order.logoStorageId ? ctx.storage.getUrl(order.logoStorageId) : null,
+          order.selectedDesignImageStorageId
+            ? ctx.storage.getUrl(order.selectedDesignImageStorageId)
+            : null,
+          Promise.all(
+            order.extraFileIds.map(async (id) => ({
+              id,
+              url: await ctx.storage.getUrl(id),
+            })),
+          ),
+        ]);
+        return {
+          id: order._id,
+          createdAt: order._creationTime,
+          designKey: order.designKey,
+          designName: design?.name ?? order.designKey,
+          selectedDesignImageUrl,
+          customerName: order.customerName,
+          customerDocumentType: order.customerDocumentType ?? "",
+          customerDocument: order.customerDocument ?? "",
+          email: order.email,
+          phone: order.phone ?? "",
+          businessName: order.businessName,
+          businessCategory: order.businessCategory ?? "",
+          destinationType: order.destinationType ?? "",
+          personalizationNotes: order.personalizationNotes ?? "",
+          shippingAddress: order.shippingAddress,
+          logoUrl,
+          extraFiles,
+          quantity: order.quantity,
+          totalCents: order.totalCents,
+          status: order.status,
+          paymentId: order.mpPaymentId ?? "",
+          preferenceId: order.mpPreferenceId ?? "",
+          qrSlug: link?.slug ?? "",
+          destinationUrl: link?.destinationUrl ?? "",
+          scans: link?.scans ?? 0,
+        };
+      }),
+    );
+
+    return { ...result, page };
+  },
+});
+
+export const deleteAdmin = mutation({
+  args: {
+    secret: v.string(),
+    orderId: v.id("orders"),
+  },
+  handler: async (ctx, { secret, orderId }) => {
+    assertSecret(secret);
+    const order = await ctx.db.get(orderId);
+    if (!order) return { deleted: false as const };
+
+    const otherOrdersForLink = await ctx.db
+      .query("orders")
+      .withIndex("by_link", (q) => q.eq("linkId", order.linkId))
+      .collect();
+    const storageIds = new Set([
+      ...(order.logoStorageId ? [order.logoStorageId] : []),
+      ...order.extraFileIds,
+    ]);
+
+    await ctx.db.delete(orderId);
+    if (otherOrdersForLink.length <= 1) {
+      await ctx.db.delete(order.linkId);
+    }
+    for (const storageId of storageIds) {
+      await ctx.storage.delete(storageId);
+    }
+    return { deleted: true as const };
   },
 });
 

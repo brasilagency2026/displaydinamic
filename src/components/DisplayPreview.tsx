@@ -13,6 +13,7 @@ export type PreviewProps = {
   logoUrl?: string | null;
   qrUrl: string;
   withNfc?: boolean;
+  heroNfcQr?: boolean;
 };
 
 // QR em vetor (um único path), pronto para impressão
@@ -144,6 +145,7 @@ export default function DisplayPreview(props: PreviewProps) {
     logoUrl,
     qrUrl,
     withNfc,
+    heroNfcQr,
   } = props;
   const clipId = "clip" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const onPrimary = readableOn(primaryColor);
@@ -187,18 +189,38 @@ export default function DisplayPreview(props: PreviewProps) {
           ) : (
             <Lines lines={[name.toUpperCase().slice(0, 24)]} x={150} y={36} size={13} weight={700} fill={onPrimary} spacing={2} />
           )}
-          <Lines lines={ctaLines} x={150} y={logoUrl ? 100 : 78} size={28} weight={800} fill={onPrimary} lineHeight={32} />
-          <rect x={52} y={152} width={196} height={196} rx={16} fill="#ffffff" />
-          <QrSvg value={qrUrl} x={67} y={167} size={166} />
-          <rect x={30} y={364} width={240} height={40} rx={20} fill={secondaryColor} />
-          <Lines
-            lines={[(tagline || "Peça pelo celular").slice(0, 34)]}
-            x={150}
-            y={389}
-            size={12}
-            weight={600}
-            fill={onSecondary}
-          />
+          {heroNfcQr ? (
+            <>
+              <rect x={104} y={62} width={92} height={148} rx={18} fill="#202124" />
+              <rect x={111} y={72} width={78} height={126} rx={11} fill="#ffffff" />
+              <rect x={139} y={66} width={22} height={3} rx={1.5} fill="#aeb2b8" />
+              <circle cx={150} cy={188} r={3} fill="#aeb2b8" />
+              <rect x={122} y={105} width={56} height={50} rx={10} fill="#fff4e8" />
+              <NfcIcon x={137} y={117} color={primaryColor} scale={0.9} />
+              <Lines lines={["NFC"]} x={150} y={167} size={10} weight={800} fill="#333333" />
+              <NfcIcon x={83} y={112} color={onPrimary} scale={0.85} />
+              <g transform="translate(217 112) scale(-0.85 0.85)">
+                <NfcIcon x={0} y={0} color={onPrimary} />
+              </g>
+              <rect x={75} y={232} width={150} height={150} rx={12} fill="#ffffff" />
+              <QrSvg value={qrUrl} x={87} y={244} size={126} />
+            </>
+          ) : (
+            <>
+              <Lines lines={ctaLines} x={150} y={logoUrl ? 100 : 78} size={28} weight={800} fill={onPrimary} lineHeight={32} />
+              <rect x={52} y={152} width={196} height={196} rx={16} fill="#ffffff" />
+              <QrSvg value={qrUrl} x={67} y={167} size={166} />
+              <rect x={30} y={364} width={240} height={40} rx={20} fill={secondaryColor} />
+              <Lines
+                lines={[(tagline || "Peça pelo celular").slice(0, 34)]}
+                x={150}
+                y={389}
+                size={12}
+                weight={600}
+                fill={onSecondary}
+              />
+            </>
+          )}
         </>
       );
       break;
@@ -306,7 +328,7 @@ export default function DisplayPreview(props: PreviewProps) {
         </clipPath>
       </defs>
       <g clipPath={`url(#${clipId})`}>{body}</g>
-      {withNfc && designKey !== "tag-nfc" && (
+      {withNfc && designKey !== "tag-nfc" && !heroNfcQr && (
         <g clipPath={`url(#${clipId})`}>
           <circle cx={badge.x} cy={badge.y} r={20} fill="#ffffff" opacity={0.95} stroke="#dddddd" />
           <NfcIcon x={badge.x - 7} y={badge.y - 10} color="#222222" scale={0.7} />

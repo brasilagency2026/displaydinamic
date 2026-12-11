@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
+import QRCode from "qrcode";
 import { api } from "../../convex/_generated/api";
 import DisplayPreview, { QrSvg } from "../components/DisplayPreview";
 import { brl, qrUrlFor, STATUS_LABEL } from "../lib/format";
@@ -76,18 +77,25 @@ export default function Order() {
     }, "");
   }
 
-  function downloadQr() {
-    const svg = document.getElementById("qr-download");
-    if (!svg) return;
-    const blob = new Blob([new XMLSerializer().serializeToString(svg)], {
-      type: "image/svg+xml",
-    });
-    const href = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = `qr-${order!.slug}.svg`;
-    a.click();
-    URL.revokeObjectURL(href);
+  async function downloadQr() {
+    try {
+      const dataUrl = await QRCode.toDataURL(currentDestination, {
+        errorCorrectionLevel: "H",
+        width: 1200,
+        margin: 4,
+      });
+      const response = await fetch(dataUrl);
+      if (!response.ok) throw new Error("A criação do PNG falhou.");
+      const blob = await response.blob();
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = `qr-${order!.slug}.png`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível gerar o QR code.");
+    }
   }
 
   return (
@@ -95,14 +103,14 @@ export default function Order() {
       <div className="customize-preview">
         <div className="sticky">
           <DisplayPreview
-            designKey={order.designKey}
+            designKey={order.designTemplate ?? order.designKey}
             businessName={order.businessName}
             tagline={order.tagline}
             callToAction={order.callToAction}
             primaryColor={order.primaryColor}
             secondaryColor={order.secondaryColor}
             logoUrl={order.logoUrl}
-            qrUrl={qrUrl}
+            qrUrl={currentDestination}
             withNfc={order.withNfc}
           />
         </div>
@@ -114,6 +122,18 @@ export default function Order() {
           <strong>{STATUS_LABEL[order.status] ?? order.status}</strong> · {order.quantity}x ·{" "}
           {brl(order.totalCents)}
         </p>
+        {order.selectedDesignImageUrl && (
+          <div className="ordered-product-image">
+            <strong>Photo/version commandée</strong>
+            <img src={order.selectedDesignImageUrl} alt="Photo du produit commandé" />
+          </div>
+        )}
+        {order.personalizationNotes && (
+          <div className="notice">
+            <strong>Vos instructions de personnalisation</strong>
+            <p>{order.personalizationNotes}</p>
+          </div>
+        )}
 
         {order.status === "aguardando_pagamento" && (
           <p>
@@ -125,9 +145,9 @@ export default function Order() {
         {message && <p className="notice">{message}</p>}
 
         <fieldset>
-          <legend>QR code dinâmico</legend>
+          <legend>QR code e NFC</legend>
           <p>
-            Acessos até agora: <strong>{order.scans}</strong>
+            Acessos pela tag NFC e links de acompanhamento: <strong>{order.scans}</strong>
           </p>
           <label>
             Destino atual
@@ -145,29 +165,32 @@ export default function Order() {
               run(async () => {
                 await updateDestination({ token, destinationUrl: destination ?? "" });
                 setDestination(null);
-              }, "Destino atualizado. Os QR codes já impressos passam a levar para o novo endereço.")
+              }, "Endereço atualizado.")
             }
           >
             Salvar destino
           </button>
+          <p className="hint">
+            O QR code abre diretamente o endereço acima. A tag NFC continua usando o link de acompanhamento DisplayJá.
+          </p>
           <div className="qr-box">
             <svg id="qr-download" viewBox="0 0 37 37" xmlns="http://www.w3.org/2000/svg" width={160} height={160}>
               <rect width={37} height={37} fill="#ffffff" />
-              <QrSvg value={qrUrl} x={2} y={2} size={33} />
+              <QrSvg value={currentDestination} x={2} y={2} size={33} />
             </svg>
             <div>
-              <p className="hint">Endereço do QR e da tag NFC:</p>
-              <code>{qrUrl}</code>
+              <p className="hint">Endereço codificado no QR code:</p>
+              <code>{currentDestination}</code>
               <p>
                 <button className="btn secondary" onClick={downloadQr}>
-                  Baixar QR (SVG)
+                  Baixar QR code (PNG)
                 </button>
               </p>
             </div>
           </div>
           {order.withNfc && (
             <p className="hint">
-              Para tags NFC próprias, grave o endereço acima como registro de URL (NDEF).
+              Pour une tag NFC, gravez le lien de suivi DisplayJá comme URL (NDEF) : {qrUrl}
             </p>
           )}
         </fieldset>

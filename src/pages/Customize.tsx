@@ -2,88 +2,323 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import DisplayPreview from "../components/DisplayPreview";
 import { brl } from "../lib/format";
-import { LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
+import { EXTRA_TYPES, LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
+
+const BRAZILIAN_STATES = [
+  ["AC", "Acre"],
+  ["AL", "Alagoas"],
+  ["AP", "Amapá"],
+  ["AM", "Amazonas"],
+  ["BA", "Bahia"],
+  ["CE", "Ceará"],
+  ["DF", "Distrito Federal"],
+  ["ES", "Espírito Santo"],
+  ["GO", "Goiás"],
+  ["MA", "Maranhão"],
+  ["MT", "Mato Grosso"],
+  ["MS", "Mato Grosso do Sul"],
+  ["MG", "Minas Gerais"],
+  ["PA", "Pará"],
+  ["PB", "Paraíba"],
+  ["PR", "Paraná"],
+  ["PE", "Pernambuco"],
+  ["PI", "Piauí"],
+  ["RJ", "Rio de Janeiro"],
+  ["RN", "Rio Grande do Norte"],
+  ["RS", "Rio Grande do Sul"],
+  ["RO", "Rondônia"],
+  ["RR", "Roraima"],
+  ["SC", "Santa Catarina"],
+  ["SP", "São Paulo"],
+  ["SE", "Sergipe"],
+  ["TO", "Tocantins"],
+] as const;
+
+type DestinationType =
+  | "url"
+  | "payment_link"
+  | "google_review"
+  | "whatsapp"
+  | "instagram"
+  | "facebook"
+  | "youtube";
+type BusinessCategory = { _id: string; name: string; linkTypes: DestinationType[] };
+
+const DESTINATION_TYPES: { value: DestinationType; label: string }[] = [
+  { value: "url", label: "Link URL" },
+  { value: "payment_link", label: "Link de pagamento" },
+  { value: "google_review", label: "Avaliação Google" },
+  { value: "whatsapp", label: "WhatsApp" },
+  { value: "instagram", label: "Instagram" },
+  { value: "facebook", label: "Facebook" },
+  { value: "youtube", label: "YouTube" },
+];
+
+function isDestinationType(value: string): value is DestinationType {
+  return DESTINATION_TYPES.some((type) => type.value === value);
+}
+
+function parseDestinationUrl(value: string): URL {
+  const withProtocol = /^https?:\/\//i.test(value)
+    ? value
+    : `https://${value}`;
+  let url: URL;
+  try {
+    url = new URL(withProtocol);
+  } catch {
+    throw new Error("Informe um link válido.");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("Informe um link HTTP ou HTTPS válido.");
+  }
+  return url;
+}
+
+function createDestinationUrl(type: DestinationType, value: string): string {
+  const input = value.trim();
+  if (!input) throw new Error("Informe o link ou contato de destino.");
+
+  if (type === "url") return parseDestinationUrl(input).toString();
+  if (type === "payment_link") return parseDestinationUrl(input).toString();
+  if (type === "google_review") return parseDestinationUrl(input).toString();
+
+  if (type === "whatsapp") {
+    let phone = input;
+    if (/^(https?:\/\/)?(www\.)?(wa\.me|api\.whatsapp\.com|whatsapp\.com)\//i.test(input)) {
+      const url = parseDestinationUrl(input);
+      const host = url.hostname.toLowerCase();
+      if (!["wa.me", "www.wa.me", "api.whatsapp.com", "www.whatsapp.com", "whatsapp.com"].includes(host)) {
+        throw new Error("Informe um link oficial do WhatsApp ou o número com DDI e DDD.");
+      }
+      phone = host.endsWith("wa.me")
+        ? url.pathname.replace(/^\/+|\/+$/g, "")
+        : url.searchParams.get("phone") ?? "";
+    } else if (!/^[+\d\s().-]+$/.test(input)) {
+      throw new Error("Informe o número do WhatsApp com DDI e DDD, ou um link wa.me.");
+    }
+
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 8 || digits.length > 15) {
+      throw new Error("Confira o número do WhatsApp e inclua o código do país.");
+    }
+    return `https://wa.me/${digits}`;
+  }
+
+  const socialDomains: Record<
+    Exclude<DestinationType, "url" | "payment_link" | "google_review" | "whatsapp">,
+    string[]
+  > = {
+    instagram: ["instagram.com", "www.instagram.com"],
+    facebook: ["facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com"],
+    youtube: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be"],
+  };
+  const looksLikeUrl =
+    /^https?:\/\//i.test(input) ||
+    /^(www\.)?(instagram\.com|facebook\.com|fb\.com|youtube\.com|youtu\.be)(\/|$|\?)/i.test(input);
+
+  if (looksLikeUrl) {
+    const url = parseDestinationUrl(input);
+    if (!socialDomains[type].includes(url.hostname.toLowerCase()) || url.pathname === "/") {
+      throw new Error(`Le lien doit pointer vers ${DESTINATION_TYPES.find((item) => item.value === type)?.label}.`);
+    }
+    return url.toString();
+  }
+
+  const username = input.replace(/^@/, "");
+  if (type === "instagram") {
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(username) || username.startsWith(".") || username.endsWith(".")) {
+      throw new Error("Saisissez un nom d’utilisateur Instagram valide ou un lien de profil.");
+    }
+    return `https://www.instagram.com/${username}/`;
+  }
+  if (type === "facebook") {
+    if (!/^[A-Za-z0-9.]{3,50}$/.test(username)) {
+      throw new Error("Saisissez le nom de la page Facebook ou son lien.");
+    }
+    return `https://www.facebook.com/${username}`;
+  }
+  if (type === "youtube") {
+    if (!/^[A-Za-z0-9._-]{3,30}$/.test(username)) {
+      throw new Error("Saisissez le nom de la chaîne YouTube ou son lien.");
+    }
+    return `https://www.youtube.com/@${username}`;
+  }
+
+  throw new Error("Choisissez un type de lien valide.");
+}
 
 export default function Customize() {
   const { key = "" } = useParams();
   const navigate = useNavigate();
   const designs = useQuery(api.designs.list);
+  const businessCategories = useQuery(api.categories.listPublic) as
+    | BusinessCategory[]
+    | undefined;
+  const seedDefaultCategories = useMutation(api.categories.seedDefaults);
   const createOrder = useMutation(api.orders.create);
   const generateUploadUrl = useMutation(api.orders.generateUploadUrl);
 
   const design = designs?.find((d) => d.key === key);
+  const isCustomizable = design?.key === "customizado";
 
   const [businessName, setBusinessName] = useState("");
-  const [tagline, setTagline] = useState("");
-  const [callToAction, setCallToAction] = useState("Escaneie e peça");
-  const [primaryColor, setPrimaryColor] = useState("#e8590c");
-  const [secondaryColor, setSecondaryColor] = useState("#ffd43b");
-  const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [personalizationNotes, setPersonalizationNotes] = useState("");
+  const [personalizationFile, setPersonalizationFile] = useState<File | null>(null);
+  const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [businessCategoryId, setBusinessCategoryId] = useState("");
+  const [destinationType, setDestinationType] = useState<DestinationType | "">("");
   const [destinationUrl, setDestinationUrl] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [customerName, setCustomerName] = useState("");
+  const [customerDocumentType, setCustomerDocumentType] = useState<"CPF" | "CNPJ">("CPF");
+  const [customerDocument, setCustomerDocument] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [shippingAddress, setShippingAddress] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [state, setState] = useState("");
+  const [street, setStreet] = useState("");
+  const [streetNumber, setStreetNumber] = useState("");
+  const [addressComplement, setAddressComplement] = useState("");
+  const [city, setCity] = useState("");
+  const [selectedProductImageId, setSelectedProductImageId] = useState<Id<"_storage"> | null>(null);
+  const [selectedDetailGalleryImageUrl, setSelectedDetailGalleryImageUrl] = useState<string | null>(null);
+  const [expandedProductImage, setExpandedProductImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const selectedBusinessCategory = businessCategories?.find(
+    (category) => category._id === businessCategoryId,
+  );
+  const availableDestinationTypes = DESTINATION_TYPES.filter((type) =>
+    selectedBusinessCategory?.linkTypes.includes(type.value),
+  );
+
   useEffect(() => {
-    return () => {
-      if (logoPreview) URL.revokeObjectURL(logoPreview);
-    };
-  }, [logoPreview]);
+    if (businessCategories?.length !== 0) return;
+    void seedDefaultCategories().catch((err: unknown) => {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível carregar as categorias de comércio.",
+      );
+    });
+  }, [businessCategories, seedDefaultCategories]);
+
+  function formatCustomerDocument(value: string, type: "CPF" | "CNPJ") {
+    const digits = value.replace(/\D/g, "").slice(0, type === "CPF" ? 11 : 14);
+    if (type === "CPF") {
+      return digits
+        .replace(/^(\d{3})(\d)/, "$1.$2")
+        .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/, "$1.$2.$3-$4");
+    }
+    return digits
+      .replace(/^(\d{2})(\d)/, "$1.$2")
+      .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+      .replace(/^(\d{2})\.(\d{3})\.(\d{3})(\d)/, "$1.$2.$3/$4")
+      .replace(/^(\d{2})\.(\d{3})\.(\d{3})\/(\d{4})(\d{1,2})$/, "$1.$2.$3/$4-$5");
+  }
+
+  useEffect(() => {
+    if (!filePreview) return;
+    return () => URL.revokeObjectURL(filePreview);
+  }, [filePreview]);
 
   const total = useMemo(() => {
     if (!design) return 0;
     return design.priceCents * Math.max(1, quantity);
   }, [design, quantity]);
+  const productImages = design?.images?.filter(
+    (image): image is typeof image & { url: string } => !!image.url,
+  ) ?? [];
+  const detailGalleryImages = design?.galleryImages?.filter(
+    (image): image is typeof image & { url: string } => !!image.url,
+  ) ?? [];
+  const selectedProductImage =
+    productImages.find((image) => image.storageId === selectedProductImageId) ??
+    productImages[0] ??
+    null;
+  const mainProductImage = selectedDetailGalleryImageUrl ?? selectedProductImage?.url ?? null;
 
-  function onLogoChange(file: File | null) {
+  function onPersonalizationFileChange(file: File | undefined) {
     setError(null);
-    if (!file) {
-      setLogoFile(null);
-      setLogoPreview(null);
-      return;
-    }
-    const problem = validateFile(file, LOGO_TYPES, 5);
+    setPersonalizationFile(null);
+    setFilePreview(null);
+    if (!file) return;
+
+    const isImage = LOGO_TYPES.includes(file.type);
+    const problem = validateFile(file, EXTRA_TYPES, isImage ? 5 : 15);
     if (problem) {
       setError(problem);
       return;
     }
-    setLogoFile(file);
-    setLogoPreview(URL.createObjectURL(file));
+
+    setPersonalizationFile(file);
+    if (isImage) setFilePreview(URL.createObjectURL(file));
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!design) return;
     setError(null);
+    if (!selectedBusinessCategory || !destinationType) {
+      setError("Selecione o tipo de comércio e o tipo de link.");
+      return;
+    }
+    let normalizedDestinationUrl: string;
+    try {
+      normalizedDestinationUrl = createDestinationUrl(destinationType, destinationUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Confira o destino informado.");
+      return;
+    }
     setSubmitting(true);
     try {
-      let logoStorageId;
-      if (logoFile) {
+      let personalizationFileStorageId: Id<"_storage"> | undefined;
+      let logoStorageId: Id<"_storage"> | undefined;
+      if (isCustomizable && personalizationFile) {
         const uploadUrl = await generateUploadUrl();
-        logoStorageId = await uploadFile(uploadUrl, logoFile);
+        personalizationFileStorageId = await uploadFile(uploadUrl, personalizationFile);
+        if (LOGO_TYPES.includes(personalizationFile.type)) {
+          logoStorageId = personalizationFileStorageId;
+        }
       }
+
+      const shippingAddress = [
+        `${street.trim()}, ${streetNumber.trim()}`,
+        addressComplement.trim(),
+        `${city.trim()}/${state}`,
+        `CEP ${postalCode}`,
+      ]
+        .filter(Boolean)
+        .join(" - ");
 
       const order = await createOrder({
         designKey: design.key,
+        selectedDesignImageStorageId: selectedProductImage?.storageId,
         customerName,
+        customerDocumentType,
+        customerDocument,
         email,
         phone: phone || undefined,
-        businessName,
-        tagline,
-        callToAction,
-        primaryColor,
-        secondaryColor,
+        businessName: isCustomizable ? businessName : "Seu Negócio",
+        businessCategory: selectedBusinessCategory.name,
+        destinationType,
+        personalizationNotes: isCustomizable ? personalizationNotes : undefined,
+        tagline: "",
+        callToAction: "Escaneie e peça",
+        primaryColor: "#1c7ed6",
+        secondaryColor: "#ffd43b",
+        personalizationFileStorageId: isCustomizable
+          ? personalizationFileStorageId
+          : undefined,
+        logoStorageId: isCustomizable ? logoStorageId : undefined,
         quantity,
-        destinationUrl,
+        destinationUrl: normalizedDestinationUrl,
         shippingAddress,
-        logoStorageId,
       });
 
       const response = await fetch("/api/create-order", {
@@ -126,98 +361,241 @@ export default function Customize() {
     <section className="container customize">
       <div className="customize-preview">
         <div className="sticky">
-          <DisplayPreview
-            designKey={design.key}
-            businessName={businessName}
-            tagline={tagline}
-            callToAction={callToAction}
-            primaryColor={primaryColor}
-            secondaryColor={secondaryColor}
-            logoUrl={logoPreview}
-            qrUrl={`${window.location.origin}/q/exemplo`}
-            withNfc
-          />
-          <p className="hint">O QR real é gerado após o pedido.</p>
+          {mainProductImage ? (
+            <div className="product-gallery">
+              <button
+                className="product-gallery-main"
+                type="button"
+                onClick={() => setExpandedProductImage(mainProductImage)}
+                aria-label={`Ampliar foto do produto ${design.name}`}
+              >
+                <img src={mainProductImage} alt={design.name} />
+              </button>
+              {productImages.length > 1 && (
+                <div className="product-gallery-thumbnails" aria-label="Fotos do produto">
+                  {productImages.map((image, index) => (
+                    <button
+                      className={image.url === mainProductImage ? "active" : ""}
+                      type="button"
+                      key={image.storageId}
+                      aria-label={`Ver foto ${index + 1} de ${design.name}`}
+                      aria-pressed={image.url === mainProductImage}
+                      onClick={() => setSelectedProductImageId(image.storageId)}
+                    >
+                      <img src={image.url} alt="" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className="hint">Clique na foto para ampliar.</p>
+              <p className="hint">
+                Photo sélectionnée pour cette commande :{" "}
+                <strong>
+                  {productImages.findIndex(
+                    (image) => image.storageId === selectedProductImage?.storageId,
+                  ) + 1}
+                </strong>
+              </p>
+            </div>
+          ) : (
+            <DisplayPreview
+              designKey={design.template ?? design.key}
+              businessName={isCustomizable ? businessName || "Seu Negócio" : "Seu Negócio"}
+              tagline={isCustomizable ? "" : "Peça pelo celular"}
+              callToAction="Escaneie e peça"
+              primaryColor="#1c7ed6"
+              secondaryColor="#ffd43b"
+              logoUrl={isCustomizable ? filePreview : null}
+              qrUrl={`${window.location.origin}/q/exemplo`}
+              withNfc
+            />
+          )}
+          <p className="hint">O QR code final é gerado após o pedido.</p>
         </div>
       </div>
+      {expandedProductImage && (
+        <div className="product-image-lightbox" role="dialog" aria-modal="true" aria-label={`Foto do produto ${design.name}`}>
+          <button
+            className="product-image-lightbox-close"
+            type="button"
+            onClick={() => setExpandedProductImage(null)}
+          >
+            Fechar
+          </button>
+          <img src={expandedProductImage} alt={design.name} />
+        </div>
+      )}
 
       <form className="form" onSubmit={onSubmit}>
-        <h1>Personalizar — {design.name}</h1>
+        <h1>{isCustomizable ? "Personalizar —" : "Pedir —"} {design.name}</h1>
+        <p className="product-description">
+          {design.longDescription ?? design.description}
+        </p>
+        {detailGalleryImages.length > 0 && (
+          <section className="product-detail-gallery" aria-label="Photos supplémentaires du produit">
+            <h2>Photos du produit</h2>
+            <div className="product-detail-gallery-grid">
+              {detailGalleryImages.map((image, index) => (
+                <button
+                  type="button"
+                  className="product-detail-gallery-image"
+                  key={image.storageId}
+                  onClick={() => setSelectedDetailGalleryImageUrl(image.url)}
+                  aria-pressed={selectedDetailGalleryImageUrl === image.url}
+                  aria-label={`Afficher la photo complémentaire ${index + 1} dans l’aperçu`}
+                >
+                  <img src={image.url} alt={`${design.name} — photo complémentaire ${index + 1}`} />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        {productImages.length > 1 && (
+          <fieldset>
+            <legend>Choisissez la photo/version à commander</legend>
+            <div className="order-image-choices">
+              {productImages.map((image, index) => (
+                <label className="order-image-choice" key={image.storageId}>
+                  <input
+                    type="radio"
+                    name="selectedProductImage"
+                    checked={image.storageId === selectedProductImage?.storageId}
+                    onChange={() => setSelectedProductImageId(image.storageId)}
+                  />
+                  <img src={image.url} alt={`${design.name}, version ${index + 1}`} />
+                  <span>
+                    Version {index + 1}
+                    {image.linkType && ` · ${DESTINATION_TYPES.find((type) => type.value === image.linkType)?.label ?? image.linkType}`}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {isCustomizable && (
+          <>
+            <fieldset>
+              <legend>Personalização do seu display</legend>
+              <label>
+                Nome do seu comércio
+                <input
+                  required
+                  maxLength={60}
+                  value={businessName}
+                  onChange={(event) => setBusinessName(event.target.value)}
+                />
+              </label>
+              <label>
+                Descrição do seu comércio e do grafismo desejado
+                <textarea
+                  required
+                  maxLength={1000}
+                  rows={4}
+                  value={personalizationNotes}
+                  onChange={(event) => setPersonalizationNotes(event.target.value)}
+                  placeholder="Conte-nos sobre seu negócio e como gostaria do grafismo."
+                />
+              </label>
+              <label>
+                Logo ou arte (PNG, JPG, WEBP, SVG ou PDF; imagens até 5 MB, PDF até 15 MB)
+                <input
+                  type="file"
+                  accept={EXTRA_TYPES.join(",")}
+                  onChange={(event) => onPersonalizationFileChange(event.target.files?.[0])}
+                />
+              </label>
+              {personalizationFile && (
+                <p className="hint">
+                  Arquivo selecionado: {personalizationFile.name}
+                  {LOGO_TYPES.includes(personalizationFile.type) ? " (máx. 5 MB)" : " (máx. 15 MB)"}
+                </p>
+              )}
+            </fieldset>
+            <p className="hint">
+              Depois do pedido você ainda pode enviar outros arquivos e artes pela página
+              do seu pedido.
+            </p>
+          </>
+        )}
 
         <fieldset>
-          <legend>Sua marca</legend>
+          <legend>QR code e NFC</legend>
           <label>
-            Nome do negócio
-            <input
+            Tipo de comércio
+            <select
               required
-              maxLength={30}
-              value={businessName}
-              onChange={(e) => setBusinessName(e.target.value)}
-            />
+              value={businessCategoryId}
+              onChange={(event) => {
+                const category = businessCategories?.find(
+                  (item) => item._id === event.target.value,
+                );
+                setBusinessCategoryId(category?._id ?? "");
+                setDestinationType(category?.linkTypes[0] ?? "");
+                setDestinationUrl("");
+              }}
+            >
+              <option value="">Selecione uma categoria</option>
+              {businessCategories?.map((category) => (
+                <option key={category._id} value={category._id}>{category.name}</option>
+              ))}
+            </select>
+          </label>
+          {businessCategories?.length === 0 && (
+            <p className="notice">
+              As categorias de comércio ainda não foram configuradas. Entre em contato com a equipe.
+            </p>
+          )}
+          <label>
+            Subcategoria — tipo de link
+            <select
+              required
+              disabled={!selectedBusinessCategory}
+              value={destinationType}
+              onChange={(event) => {
+                if (!isDestinationType(event.target.value)) return;
+                setDestinationType(event.target.value);
+                setDestinationUrl("");
+              }}
+            >
+              <option value="">Selecione um tipo de link</option>
+              {availableDestinationTypes.map((type) => (
+                <option key={type.value} value={type.value}>{type.label}</option>
+              ))}
+            </select>
           </label>
           <label>
-            Frase de apoio
-            <input
-              maxLength={70}
-              value={tagline}
-              onChange={(e) => setTagline(e.target.value)}
-              placeholder="Ex.: Lanches artesanais"
-            />
-          </label>
-          <label>
-            Chamada para ação
-            <input
-              maxLength={40}
-              value={callToAction}
-              onChange={(e) => setCallToAction(e.target.value)}
-            />
-          </label>
-          <div className="row">
-            <label>
-              Cor principal
-              <input
-                type="color"
-                value={primaryColor}
-                onChange={(e) => setPrimaryColor(e.target.value)}
-              />
-            </label>
-            <label>
-              Cor de apoio
-              <input
-                type="color"
-                value={secondaryColor}
-                onChange={(e) => setSecondaryColor(e.target.value)}
-              />
-            </label>
-          </div>
-          <label>
-            Logo (PNG, JPG, WEBP ou SVG, até 5 MB)
-            <input
-              type="file"
-              accept={LOGO_TYPES.join(",")}
-              onChange={(e) => onLogoChange(e.target.files?.[0] ?? null)}
-            />
-          </label>
-          <p className="hint">
-            Depois do pedido você ainda pode enviar outros arquivos e artes pela página
-            do seu pedido.
-          </p>
-        </fieldset>
-
-        <fieldset>
-          <legend>QR code dinâmico</legend>
-          <label>
-            Para onde o QR deve levar?
+            {destinationType === "url" && "URL de destino"}
+            {destinationType === "payment_link" && "Link de pagamento"}
+            {destinationType === "google_review" && "Link para avaliação no Google"}
+            {destinationType === "whatsapp" && "Número do WhatsApp com DDI e DDD"}
+            {destinationType === "instagram" && "Usuário ou link do Instagram"}
+            {destinationType === "facebook" && "Página ou link do Facebook"}
+            {destinationType === "youtube" && "Canal ou link do YouTube"}
             <input
               required
               type="text"
-              inputMode="url"
-              placeholder="https://seusite.com.br/cardapio"
+              inputMode={destinationType === "whatsapp" ? "tel" : "url"}
+              disabled={!destinationType}
+              placeholder={
+                destinationType === "url"
+                  ? "https://seusite.com.br/cardapio"
+                  : destinationType === "payment_link"
+                    ? "https://link.mercadopago.com.br/seulink"
+                    : destinationType === "google_review"
+                      ? "https://g.page/r/seulien/review"
+                  : destinationType === "whatsapp"
+                    ? "+55 11 99999-9999"
+                    : destinationType === "instagram"
+                      ? "@seuperfil ou instagram.com/seuperfil"
+                      : destinationType === "facebook"
+                        ? "nomedapagina ou facebook.com/nomedapagina"
+                        : "@seucanal ou youtube.com/@seucanal"
+              }
               value={destinationUrl}
               onChange={(e) => setDestinationUrl(e.target.value)}
             />
           </label>
-          <p className="hint">Você poderá trocar esse destino a qualquer momento.</p>
+          <p className="hint">O QR code e a tag NFC serão configurados para esse destino.</p>
         </fieldset>
 
         <fieldset>
@@ -233,9 +611,42 @@ export default function Customize() {
             />
           </label>
           <label>
-            Seu nome
+            Seu nome completo
             <input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
           </label>
+          <div className="customer-document-grid">
+            <label>
+              Tipo de documento
+              <select
+                value={customerDocumentType}
+                onChange={(event) => {
+                  setCustomerDocumentType(event.target.value === "CNPJ" ? "CNPJ" : "CPF");
+                  setCustomerDocument("");
+                }}
+              >
+                <option value="CPF">CPF</option>
+                <option value="CNPJ">CNPJ</option>
+              </select>
+            </label>
+            <label>
+              {customerDocumentType}
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={customerDocumentType === "CPF" ? 14 : 18}
+                pattern={customerDocumentType === "CPF"
+                  ? "[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2}"
+                  : "[0-9]{2}\\.[0-9]{3}\\.[0-9]{3}/[0-9]{4}-[0-9]{2}"}
+                placeholder={customerDocumentType === "CPF" ? "000.000.000-00" : "00.000.000/0000-00"}
+                value={customerDocument}
+                onChange={(event) => setCustomerDocument(
+                  formatCustomerDocument(event.target.value, customerDocumentType),
+                )}
+              />
+            </label>
+          </div>
           <label>
             E-mail
             <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -245,12 +656,74 @@ export default function Customize() {
             <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </label>
           <label>
-            Endereço de entrega
-            <textarea
+            CEP
+            <input
               required
-              rows={3}
-              value={shippingAddress}
-              onChange={(e) => setShippingAddress(e.target.value)}
+              type="text"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              maxLength={9}
+              pattern="[0-9]{5}-[0-9]{3}"
+              placeholder="00000-000"
+              value={postalCode}
+              onChange={(event) => {
+                const digits = event.target.value.replace(/\D/g, "").slice(0, 8);
+                setPostalCode(digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits);
+              }}
+            />
+          </label>
+          <label>
+            Estado
+            <select
+              required
+              autoComplete="address-level1"
+              value={state}
+              onChange={(event) => setState(event.target.value)}
+            >
+              <option value="">Selecione o estado</option>
+              {BRAZILIAN_STATES.map(([uf, name]) => (
+                <option key={uf} value={uf}>{name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Nome da rua
+            <input
+              required
+              autoComplete="address-line1"
+              maxLength={120}
+              value={street}
+              onChange={(event) => setStreet(event.target.value)}
+            />
+          </label>
+          <div className="address-grid">
+            <label>
+              Número
+              <input
+                required
+                maxLength={20}
+                value={streetNumber}
+                onChange={(event) => setStreetNumber(event.target.value)}
+              />
+            </label>
+            <label>
+              Complemento (opcional)
+              <input
+                autoComplete="address-line2"
+                maxLength={80}
+                value={addressComplement}
+                onChange={(event) => setAddressComplement(event.target.value)}
+              />
+            </label>
+          </div>
+          <label>
+            Cidade
+            <input
+              required
+              autoComplete="address-level2"
+              maxLength={80}
+              value={city}
+              onChange={(event) => setCity(event.target.value)}
             />
           </label>
         </fieldset>
