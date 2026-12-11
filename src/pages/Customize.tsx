@@ -241,7 +241,14 @@ export default function Customize() {
     productImages.find((image) => image.storageId === selectedProductImageId) ??
     productImages[0] ??
     null;
-  const mainProductImage = selectedDetailGalleryImageUrl ?? selectedProductImage?.url ?? null;
+  const selectedDetailGalleryImage = detailGalleryImages.find(
+    (image) => image.url === selectedDetailGalleryImageUrl,
+  );
+  const mainProductImage = selectedDetailGalleryImage?.url ?? selectedProductImage?.url ?? null;
+  const mainProductImageAlt =
+    (selectedDetailGalleryImage
+      ? selectedDetailGalleryImage.alt?.trim()
+      : selectedProductImage?.alt?.trim()) || design?.name || "";
 
   function onPersonalizationFileChange(file: File | undefined) {
     setError(null);
@@ -369,7 +376,7 @@ export default function Customize() {
                 onClick={() => setExpandedProductImage(mainProductImage)}
                 aria-label={`Ampliar foto do produto ${design.name}`}
               >
-                <img src={mainProductImage} alt={design.name} />
+                <img src={mainProductImage} alt={mainProductImageAlt} />
               </button>
               {productImages.length > 1 && (
                 <div className="product-gallery-thumbnails" aria-label="Fotos do produto">
@@ -422,7 +429,7 @@ export default function Customize() {
           >
             Fechar
           </button>
-          <img src={expandedProductImage} alt={design.name} />
+          <img src={expandedProductImage} alt={mainProductImageAlt} />
         </div>
       )}
 
@@ -444,7 +451,10 @@ export default function Customize() {
                   aria-pressed={selectedDetailGalleryImageUrl === image.url}
                   aria-label={`Afficher la photo complémentaire ${index + 1} dans l’aperçu`}
                 >
-                  <img src={image.url} alt={`${design.name} — photo complémentaire ${index + 1}`} />
+                  <img
+                    src={image.url}
+                    alt={image.alt?.trim() || `${design.name} — photo complémentaire ${index + 1}`}
+                  />
                 </button>
               ))}
             </div>
@@ -462,7 +472,10 @@ export default function Customize() {
                     checked={image.storageId === selectedProductImage?.storageId}
                     onChange={() => setSelectedProductImageId(image.storageId)}
                   />
-                  <img src={image.url} alt={`${design.name}, version ${index + 1}`} />
+                  <img
+                    src={image.url}
+                    alt={image.alt?.trim() || `${design.name}, version ${index + 1}`}
+                  />
                   <span>
                     Version {index + 1}
                     {image.linkType && ` · ${DESTINATION_TYPES.find((type) => type.value === image.linkType)?.label ?? image.linkType}`}

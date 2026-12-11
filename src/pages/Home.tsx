@@ -162,7 +162,7 @@ export default function Home() {
                       className="design-product-image"
                       key={`${image.storageId}-${index}`}
                       src={image.url ?? ""}
-                      alt={d.name}
+                      alt={image.alt?.trim() || d.name}
                       loading="lazy"
                     />
                   ))}

@@ -1,7 +1,28 @@
 import { v } from "convex/values";
-import { mutation, query, type MutationCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 
 const TEMPLATES = ["classico", "faixa", "foodtruck", "minimal", "evento", "tag-nfc"];
+const MAX_IMAGE_ALT_LENGTH = 200;
+
+function normalizeAltTexts(
+  altTexts: string[] | undefined,
+  expectedLength: number,
+  fallback?: string[],
+): string[] {
+  const source = altTexts ?? (fallback && fallback.length === expectedLength ? fallback : undefined);
+  if (!source) return Array.from({ length: expectedLength }, () => "");
+  if (source.length !== expectedLength) {
+    throw new Error("Quantidade de textos alternativos inválida");
+  }
+  return source.map((text) => {
+    const trimmed = text.trim();
+    if (trimmed.length > MAX_IMAGE_ALT_LENGTH) {
+      throw new Error(`Texto alternativo deve ter no máximo ${MAX_IMAGE_ALT_LENGTH} caracteres`);
+    }
+    return trimmed;
+  });
+}
 
 function assertAdminSecret(secret: string) {
   if (!process.env.SERVER_SECRET || secret !== process.env.SERVER_SECRET) {
@@ -66,42 +87,44 @@ function validateDesign(input: {
   }
 }
 
+async function hydrateDesign(ctx: QueryCtx, design: Doc<"designs">) {
+  const imageStorageIds =
+    design.imageStorageIds?.length
+      ? design.imageStorageIds
+      : design.imageStorageId
+        ? [design.imageStorageId]
+        : [];
+  const galleryImageStorageIds = design.galleryImageStorageIds ?? [];
+  return {
+    ...design,
+    images: await Promise.all(
+      imageStorageIds.map(async (storageId, index) => ({
+        storageId,
+        url: await ctx.storage.getUrl(storageId),
+        linkType: design.imageLinkTypes?.[index],
+        alt: design.imageAltTexts?.[index] ?? "",
+      })),
+    ),
+    imageUrl: imageStorageIds.length
+      ? await ctx.storage.getUrl(imageStorageIds[0])
+      : null,
+    galleryImages: await Promise.all(
+      galleryImageStorageIds.map(async (storageId, index) => ({
+        storageId,
+        url: await ctx.storage.getUrl(storageId),
+        alt: design.galleryImageAltTexts?.[index] ?? "",
+      })),
+    ),
+  };
+}
+
 export const list = query({
   args: {},
   handler: async (ctx) => {
     const active = (await ctx.db.query("designs").collect()).filter(
       (d) => d.active && !d.archived,
     );
-    return await Promise.all(
-      active.map(async (design) => {
-        const imageStorageIds =
-          design.imageStorageIds?.length
-            ? design.imageStorageIds
-            : design.imageStorageId
-              ? [design.imageStorageId]
-              : [];
-        const galleryImageStorageIds = design.galleryImageStorageIds ?? [];
-        return {
-          ...design,
-          images: await Promise.all(
-            imageStorageIds.map(async (storageId, index) => ({
-              storageId,
-              url: await ctx.storage.getUrl(storageId),
-              linkType: design.imageLinkTypes?.[index],
-            })),
-          ),
-          imageUrl: imageStorageIds.length
-            ? await ctx.storage.getUrl(imageStorageIds[0])
-            : null,
-          galleryImages: await Promise.all(
-            galleryImageStorageIds.map(async (storageId) => ({
-              storageId,
-              url: await ctx.storage.getUrl(storageId),
-            })),
-          ),
-        };
-      }),
-    );
+    return await Promise.all(active.map((design) => hydrateDesign(ctx, design)));
   },
 });
 
@@ -112,36 +135,7 @@ export const adminList = query({
     const designs = (await ctx.db.query("designs").collect())
       .filter((design) => !design.archived)
       .sort((a, b) => a.name.localeCompare(b.name));
-    return await Promise.all(
-      designs.map(async (design) => {
-        const imageStorageIds =
-          design.imageStorageIds?.length
-            ? design.imageStorageIds
-            : design.imageStorageId
-              ? [design.imageStorageId]
-              : [];
-        const galleryImageStorageIds = design.galleryImageStorageIds ?? [];
-        return {
-          ...design,
-          images: await Promise.all(
-            imageStorageIds.map(async (storageId, index) => ({
-              storageId,
-              url: await ctx.storage.getUrl(storageId),
-              linkType: design.imageLinkTypes?.[index],
-            })),
-          ),
-          imageUrl: imageStorageIds.length
-            ? await ctx.storage.getUrl(imageStorageIds[0])
-            : null,
-          galleryImages: await Promise.all(
-            galleryImageStorageIds.map(async (storageId) => ({
-              storageId,
-              url: await ctx.storage.getUrl(storageId),
-            })),
-          ),
-        };
-      }),
-    );
+    return await Promise.all(designs.map((design) => hydrateDesign(ctx, design)));
   },
 });
 
@@ -166,7 +160,9 @@ export const createAdmin = mutation({
     imageStorageId: v.optional(v.id("_storage")),
     imageStorageIds: v.optional(v.array(v.id("_storage"))),
     imageLinkTypes: v.optional(v.array(v.string())),
+    imageAltTexts: v.optional(v.array(v.string())),
     galleryImageStorageIds: v.optional(v.array(v.id("_storage"))),
+    galleryImageAltTexts: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
     assertAdminSecret(args.secret);
@@ -176,6 +172,12 @@ export const createAdmin = mutation({
     const imageStorageIds =
       args.imageStorageIds ?? (args.imageStorageId ? [args.imageStorageId] : []);
     const imageLinkTypes = args.imageLinkTypes ?? [];
+    const galleryImageStorageIds = args.galleryImageStorageIds ?? [];
+    const imageAltTexts = normalizeAltTexts(args.imageAltTexts, imageStorageIds.length);
+    const galleryImageAltTexts = normalizeAltTexts(
+      args.galleryImageAltTexts,
+      galleryImageStorageIds.length,
+    );
     await validateCategoryAndImageTypes(
       ctx,
       args.category,
@@ -209,7 +211,9 @@ export const createAdmin = mutation({
             }
           : {}),
       imageLinkTypes,
-      galleryImageStorageIds: args.galleryImageStorageIds ?? [],
+      imageAltTexts,
+      galleryImageStorageIds,
+      galleryImageAltTexts,
       active: true,
     });
   },
@@ -228,7 +232,9 @@ export const updateAdmin = mutation({
     imageStorageId: v.optional(v.id("_storage")),
     imageStorageIds: v.optional(v.array(v.id("_storage"))),
     imageLinkTypes: v.optional(v.array(v.string())),
+    imageAltTexts: v.optional(v.array(v.string())),
     galleryImageStorageIds: v.optional(v.array(v.id("_storage"))),
+    galleryImageAltTexts: v.optional(v.array(v.string())),
     active: v.boolean(),
   },
   handler: async (ctx, args) => {
@@ -254,6 +260,16 @@ export const updateAdmin = mutation({
     const previousGalleryImageStorageIds = existing.galleryImageStorageIds ?? [];
     const nextGalleryImageStorageIds =
       args.galleryImageStorageIds ?? previousGalleryImageStorageIds;
+    const nextImageAltTexts = normalizeAltTexts(
+      args.imageAltTexts,
+      nextImageStorageIds.length,
+      existing.imageAltTexts,
+    );
+    const nextGalleryImageAltTexts = normalizeAltTexts(
+      args.galleryImageAltTexts,
+      nextGalleryImageStorageIds.length,
+      existing.galleryImageAltTexts,
+    );
     await validateCategoryAndImageTypes(
       ctx,
       args.category,
@@ -270,7 +286,9 @@ export const updateAdmin = mutation({
       imageStorageId: nextImageStorageIds[0],
       imageStorageIds: nextImageStorageIds,
       imageLinkTypes: nextImageLinkTypes,
+      imageAltTexts: nextImageAltTexts,
       galleryImageStorageIds: nextGalleryImageStorageIds,
+      galleryImageAltTexts: nextGalleryImageAltTexts,
       active: args.active,
     });
     const retainedImageIds = new Set([

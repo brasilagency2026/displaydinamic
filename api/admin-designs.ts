@@ -25,9 +25,25 @@ type DesignInput = {
   imageStorageId?: string;
   imageStorageIds?: string[];
   imageLinkTypes?: string[];
+  imageAltTexts?: string[];
   galleryImageStorageIds?: string[];
+  galleryImageAltTexts?: string[];
   active?: boolean;
 };
+
+const MAX_IMAGE_ALT_LENGTH = 200;
+
+function parseAltTextArray(value: unknown): string[] | undefined | null {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
+    return null;
+  }
+  const normalized = value.map((item) => item.trim());
+  if (normalized.some((item) => item.length > MAX_IMAGE_ALT_LENGTH)) {
+    return null;
+  }
+  return normalized;
+}
 
 function parseDesign(body: unknown): DesignInput | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
@@ -55,6 +71,11 @@ function parseDesign(body: unknown): DesignInput | null {
   ) {
     return null;
   }
+  const imageAltTexts = parseAltTextArray(data.imageAltTexts);
+  const galleryImageAltTexts = parseAltTextArray(data.galleryImageAltTexts);
+  if (imageAltTexts === null || galleryImageAltTexts === null) {
+    return null;
+  }
   const priceCents =
     typeof data.priceCents === "number"
       ? data.priceCents
@@ -80,14 +101,18 @@ function parseDesign(body: unknown): DesignInput | null {
     imageLinkTypes: Array.isArray(data.imageLinkTypes)
       ? data.imageLinkTypes as string[]
       : undefined,
+    imageAltTexts,
     galleryImageStorageIds: Array.isArray(data.galleryImageStorageIds)
       ? data.galleryImageStorageIds as string[]
       : undefined,
+    galleryImageAltTexts,
     active: typeof data.active === "boolean" ? data.active : undefined,
   };
 }
 
 function validFields(input: DesignInput, maxLongDescription = 700): boolean {
+  const productImageCount = input.imageStorageIds?.length ?? (input.imageStorageId ? 1 : 0);
+  const galleryImageCount = input.galleryImageStorageIds?.length ?? 0;
   return (
     !!input.name &&
     input.name.length <= 60 &&
@@ -101,9 +126,10 @@ function validFields(input: DesignInput, maxLongDescription = 700): boolean {
     (input.priceCents ?? 0) > 0 &&
     !!input.template &&
     TEMPLATES.has(input.template) &&
-    ((input.imageStorageIds?.length ?? (input.imageStorageId ? 1 : 0)) === 0 ||
-      input.imageLinkTypes?.length ===
-        (input.imageStorageIds?.length ?? (input.imageStorageId ? 1 : 0)))
+    (productImageCount === 0 || input.imageLinkTypes?.length === productImageCount) &&
+    (input.imageAltTexts === undefined || input.imageAltTexts.length === productImageCount) &&
+    (input.galleryImageAltTexts === undefined ||
+      input.galleryImageAltTexts.length === galleryImageCount)
   );
 }
 
@@ -181,8 +207,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             ? { imageStorageId: input.imageStorageId }
             : {}),
         ...(input.imageLinkTypes ? { imageLinkTypes: input.imageLinkTypes } : {}),
+        ...(input.imageAltTexts ? { imageAltTexts: input.imageAltTexts } : {}),
         ...(input.galleryImageStorageIds
           ? { galleryImageStorageIds: input.galleryImageStorageIds }
+          : {}),
+        ...(input.galleryImageAltTexts
+          ? { galleryImageAltTexts: input.galleryImageAltTexts }
           : {}),
       });
       res.status(201).json({ id });
@@ -208,8 +238,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ? { imageStorageId: input.imageStorageId }
           : {}),
       ...(input.imageLinkTypes ? { imageLinkTypes: input.imageLinkTypes } : {}),
+      ...(input.imageAltTexts ? { imageAltTexts: input.imageAltTexts } : {}),
       ...(input.galleryImageStorageIds
         ? { galleryImageStorageIds: input.galleryImageStorageIds }
+        : {}),
+      ...(input.galleryImageAltTexts
+        ? { galleryImageAltTexts: input.galleryImageAltTexts }
         : {}),
       active: input.active,
     });

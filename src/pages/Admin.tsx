@@ -42,19 +42,21 @@ type AdminDesign = {
   imageStorageId?: string;
   imageStorageIds?: string[];
   imageLinkTypes?: string[];
+  imageAltTexts?: string[];
   galleryImageStorageIds?: string[];
+  galleryImageAltTexts?: string[];
   imageUrl?: string | null;
-  images?: Array<{ storageId: string; url: string | null; linkType?: LinkType }>;
-  galleryImages?: Array<{ storageId: string; url: string | null }>;
+  images?: Array<{ storageId: string; url: string | null; linkType?: LinkType; alt?: string }>;
+  galleryImages?: Array<{ storageId: string; url: string | null; alt?: string }>;
   active: boolean;
 };
 
 type ModelImage =
-  | { storageId: string; url: string; linkType: LinkType | "" }
-  | { file: File; url: string; linkType: LinkType | "" };
+  | { storageId: string; url: string; linkType: LinkType | ""; alt: string }
+  | { file: File; url: string; linkType: LinkType | ""; alt: string };
 type GalleryImage =
-  | { storageId: string; url: string }
-  | { file: File; url: string };
+  | { storageId: string; url: string; alt: string }
+  | { file: File; url: string; alt: string };
 
 type AdminOrder = {
   id: string;
@@ -582,7 +584,7 @@ export default function Admin() {
       (item) => normalizeCategory(item.name) === normalizeCategory(design.category),
     );
     const storedImages = design.images?.filter(
-      (image): image is { storageId: string; url: string; linkType?: LinkType } => !!image.url,
+      (image): image is { storageId: string; url: string; linkType?: LinkType; alt?: string } => !!image.url,
     ) ?? [];
     setProductImages(
       storedImages.length
@@ -592,15 +594,20 @@ export default function Admin() {
             linkType: image.linkType && category?.linkTypes.includes(image.linkType)
               ? image.linkType!
               : "",
+            alt: image.alt ?? "",
           }))
         : design.imageStorageId && design.imageUrl
-          ? [{ storageId: design.imageStorageId, url: design.imageUrl, linkType: "" }]
+          ? [{ storageId: design.imageStorageId, url: design.imageUrl, linkType: "", alt: "" }]
           : [],
     );
     setGalleryImages(
-      design.galleryImages?.filter(
-        (image): image is { storageId: string; url: string } => !!image.url,
-      ) ?? [],
+      (design.galleryImages ?? [])
+        .filter((image): image is { storageId: string; url: string; alt?: string } => !!image.url)
+        .map((image) => ({
+          storageId: image.storageId,
+          url: image.url,
+          alt: image.alt ?? "",
+        })),
     );
     setModelForm({
       key: design.key,
@@ -625,7 +632,7 @@ export default function Admin() {
       if (problem) {
         errors.push(`${file.name}: ${problem}`);
       } else {
-        validImages.push({ file, url: URL.createObjectURL(file), linkType: "" });
+        validImages.push({ file, url: URL.createObjectURL(file), linkType: "", alt: "" });
       }
     }
     setProductImages((current) => [...current, ...validImages]);
@@ -642,7 +649,7 @@ export default function Admin() {
       if (problem) {
         errors.push(`${file.name}: ${problem}`);
       } else {
-        validImages.push({ file, url: URL.createObjectURL(file) });
+        validImages.push({ file, url: URL.createObjectURL(file), alt: "" });
       }
     }
     setGalleryImages((current) => [...current, ...validImages]);
@@ -760,7 +767,9 @@ export default function Admin() {
         active: modelForm.active,
         imageStorageIds,
         imageLinkTypes: productImages.map((image) => image.linkType),
+        imageAltTexts: productImages.map((image) => image.alt.trim()),
         galleryImageStorageIds,
+        galleryImageAltTexts: galleryImages.map((image) => image.alt.trim()),
       };
       const response = await fetch("/api/admin-designs", {
         method: selectedDesign ? "PATCH" : "POST",
@@ -1240,7 +1249,10 @@ export default function Admin() {
                 <div className="admin-product-images">
                   {productImages.map((image, index) => (
                     <div className="admin-product-image" key={image.url}>
-                      <img src={image.url} alt={`Photo ${index + 1} de ${modelForm.name || "ce modèle"}`} />
+                      <img
+                        src={image.url}
+                        alt={image.alt.trim() || `Photo ${index + 1} de ${modelForm.name || "ce modèle"}`}
+                      />
                       <label>
                         Sous-catégorie / type de lien
                         <select
@@ -1264,6 +1276,23 @@ export default function Admin() {
                             <option key={type.value} value={type.value}>{type.label}</option>
                           ))}
                         </select>
+                      </label>
+                      <label>
+                        Texte alternatif (alt)
+                        <input
+                          type="text"
+                          maxLength={200}
+                          value={image.alt}
+                          placeholder="Description de l’image (SEO / accessibilité)"
+                          onChange={(event) => {
+                            const alt = event.target.value;
+                            setProductImages((current) =>
+                              current.map((item, imageIndex) =>
+                                imageIndex === index ? { ...item, alt } : item,
+                              ),
+                            );
+                          }}
+                        />
                       </label>
                       <button
                         className="btn secondary"
@@ -1291,9 +1320,29 @@ export default function Admin() {
                     <div className="admin-gallery-image" key={image.url}>
                       <img
                         src={image.url}
-                        alt={`Photo complémentaire ${index + 1} de ${modelForm.name || "ce modèle"}`}
+                        alt={
+                          image.alt.trim() ||
+                          `Photo complémentaire ${index + 1} de ${modelForm.name || "ce modèle"}`
+                        }
                       />
                       <span>Photo complémentaire {index + 1}</span>
+                      <label>
+                        Texte alternatif (alt)
+                        <input
+                          type="text"
+                          maxLength={200}
+                          value={image.alt}
+                          placeholder="Description de l’image"
+                          onChange={(event) => {
+                            const alt = event.target.value;
+                            setGalleryImages((current) =>
+                              current.map((item, imageIndex) =>
+                                imageIndex === index ? { ...item, alt } : item,
+                              ),
+                            );
+                          }}
+                        />
+                      </label>
                       <button
                         className="btn secondary"
                         type="button"
