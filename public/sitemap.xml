@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sitemap do DisplayQR.
+  - Troque https://displayja.com.br pelo domínio definitivo.
+  - Atualize <lastmod> quando o conteúdo mudar (ou gere este arquivo no build).
+  - Inclua aqui APENAS URLs que respondem 200 e devem ser indexadas.
+    Quando as páginas de marketing /modelos/<slug> existirem, substitua as
+    entradas /personalizar/<slug> por elas e marque o configurador como noindex.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://displayja.com.br/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://displayja.com.br/personalizar/classico</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://displayja.com.br/personalizar/faixa</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://displayja.com.br/personalizar/foodtruck</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://displayja.com.br/personalizar/minimal</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://displayja.com.br/personalizar/evento</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://displayja.com.br/personalizar/tag-nfc</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>

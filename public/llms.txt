@@ -1,0 +1,80 @@
+# DisplayQR
+
+> DisplayQR — displays de mesa personalizados com QR code dinâmico e chip NFC.
+> Cada display leva uma URL curta própria (https://displayja.com.br/q/<slug>)
+> que redireciona para o destino escolhido pelo cliente. O destino pode ser alterado
+> a qualquer momento pela página do pedido, sem reimprimir a peça. O chip NFC grava a
+> mesma URL. Personalização de logo, cores, textos e chamada para ação, com
+> pré-visualização em tempo real. Pagamento pelo Mercado Pago (Pix, cartão ou boleto).
+> Entrega no endereço informado no pedido, no Brasil.
+
+## O que é
+
+- **QR code dinâmico**: o código impresso aponta para um link curto da DisplayQR, que
+  redireciona (HTTP 302) para o destino atual. Trocar o destino não exige reimpressão.
+- **NFC incluído**: a tag NFC embutida grava a mesma URL; o cliente aproxima o celular
+  em vez de escanear.
+- **Personalização**: logo, cor principal, cor de apoio, nome do negócio, frase de apoio
+  e chamada para ação.
+- **Contagem de acessos**: cada leitura do QR/NFC é contabilizada e exibida na página do
+  pedido.
+- **Envio de arquivos**: o cliente envia logo (até 5 MB) e outras artes (até 10 arquivos
+  de 15 MB cada) pela página do pedido.
+- **Link mágico**: a página do pedido fica em /pedido/<token> e é privada (não indexável).
+
+## Modelos e preços
+
+Preço unitário em BRL. NFC incluído em todos os modelos. Pedidos de 1 a 500 unidades.
+
+| Modelo | Categoria | Preço | Descrição |
+| --- | --- | --- | --- |
+| Clássico | Restaurante | R$ 49,00 | Cartão limpo com QR centralizado e logo no topo. |
+| Faixa | Loja | R$ 54,00 | Faixa de cor lateral, indicada para balcões e mesas. |
+| Foodtruck | Foodtruck | R$ 59,00 | Visual vibrante com chamada grande para pedir pelo celular. |
+| Minimal | Café | R$ 45,00 | Fundo claro, tipografia discreta e QR em destaque. |
+| Evento | Evento | R$ 62,00 | Moldura escura com destaque para o título do evento. |
+| Toque e Escaneie | Loja | R$ 65,00 | Ícone de toque NFC ao lado do QR para dupla leitura. |
+
+## Páginas
+
+- [Início](https://displayja.com.br/): biblioteca de modelos, como funciona e personalização.
+- [Clássico](https://displayja.com.br/personalizar/classico)
+- [Faixa](https://displayja.com.br/personalizar/faixa)
+- [Foodtruck](https://displayja.com.br/personalizar/foodtruck)
+- [Minimal](https://displayja.com.br/personalizar/minimal)
+- [Evento](https://displayja.com.br/personalizar/evento)
+- [Toque e Escaneie](https://displayja.com.br/personalizar/tag-nfc)
+
+## Perguntas frequentes
+
+**Preciso reimprimir o display se eu mudar o link?**
+Não. O QR impresso aponta para um link curto da DisplayQR, e o destino desse link pode
+ser alterado a qualquer momento pela página do pedido.
+
+**Qual é a diferença entre QR code estático e dinâmico?**
+Um QR estático contém a URL final e precisa ser reimpresso para mudar de destino. O QR
+dinâmico contém uma URL curta intermediária: o destino fica salvo no servidor e pode ser
+trocado sem tocar na peça impressa.
+
+**O display funciona com NFC?**
+Sim, e o NFC está incluído no preço. A tag grava a mesma URL do QR; a leitura é feita
+aproximando o celular compatível.
+
+**Quais formas de pagamento são aceitas?**
+O pagamento é processado pelo Mercado Pago, com Pix, cartão ou boleto.
+
+**Consigo acompanhar quantas pessoas escanearam?**
+Sim. Cada acesso ao link do QR/NFC é contabilizado e aparece na página do pedido.
+
+**Como envio minha logo e outros arquivos?**
+Pela página do pedido, no link privado recebido após a criação do pedido. Formatos
+aceitos: PNG, JPG, WEBP e SVG; PDF também é aceito entre os arquivos extras.
+
+**Posso pedir várias unidades com a mesma personalização?**
+Sim, de 1 a 500 unidades por pedido, com o mesmo design e a mesma personalização.
+
+## Contato
+
+- E-mail: preencher
+- WhatsApp: preencher
+- Horário de atendimento: preencher

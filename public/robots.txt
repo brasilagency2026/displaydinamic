@@ -1,0 +1,43 @@
+# robots.txt — DisplayQR
+# Domínio base: https://displayja.com.br
+# Troque o domínio acima e no Sitemap se publicar em outro endereço.
+
+User-agent: *
+Allow: /
+# Páginas privadas (link mágico com dados do cliente): não indexar.
+Disallow: /pedido/
+# Redirecionador do QR/NFC: não deve ser rastreado (evita inflar a contagem de scans).
+Disallow: /q/
+Disallow: /api/
+
+# --- Robôs de busca generativa / IA ---
+# Permitir explicitamente que os LLMs leiam o site (recomendado para AEO/GEO).
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://displayja.com.br/sitemap.xml
