@@ -1,12 +1,12 @@
 # DisplayQR
 
-> DisplayQR — displays de mesa personalizados com QR code dinâmico e chip NFC.
-> Cada display leva uma URL curta própria (https://www.displayja.com.br/q/<slug>)
-> que redireciona para o destino escolhido pelo cliente. O destino pode ser alterado
-> a qualquer momento pela página do pedido, sem reimprimir a peça. O chip NFC grava a
-> mesma URL. Personalização de logo, cores, textos e chamada para ação, com
-> pré-visualização em tempo real. Pagamento pelo Mercado Pago (Pix, cartão ou boleto).
-> Entrega no endereço informado no pedido, no Brasil.
+> DisplayQR — displays de acrílico 10x15 cm personalizados, com QR code dinâmico e
+> chip NFC. Cada display leva uma URL curta própria
+> (https://www.displayja.com.br/q/<slug>) que redireciona para o destino escolhido pelo
+> cliente. O destino pode ser alterado a qualquer momento pela página do pedido, sem
+> reimprimir a peça. O chip NFC grava a mesma URL. Personalização de logo, cores, textos
+> e chamada para ação, com pré-visualização em tempo real. Pagamento pelo Mercado Pago
+> (Pix, cartão ou boleto). Entrega no endereço informado no pedido, no Brasil.
 
 ## O que é
 
@@ -14,6 +14,7 @@
   redireciona (HTTP 302) para o destino atual. Trocar o destino não exige reimpressão.
 - **NFC incluído**: a tag NFC embutida grava a mesma URL; o cliente aproxima o celular
   em vez de escanear.
+- **Formato**: display de acrílico de 10x15 cm, para mesa ou balcão.
 - **Personalização**: logo, cor principal, cor de apoio, nome do negócio, frase de apoio
   e chamada para ação.
 - **Contagem de acessos**: cada leitura do QR/NFC é contabilizada e exibida na página do
@@ -28,22 +29,32 @@ Preço unitário em BRL. NFC incluído em todos os modelos. Pedidos de 1 a 500 u
 
 | Modelo | Categoria | Preço | Descrição |
 | --- | --- | --- | --- |
-| Clássico | Restaurante | R$ 49,00 | Cartão limpo com QR centralizado e logo no topo. |
-| Faixa | Loja | R$ 54,00 | Faixa de cor lateral, indicada para balcões e mesas. |
-| Foodtruck | Foodtruck | R$ 59,00 | Visual vibrante com chamada grande para pedir pelo celular. |
-| Minimal | Café | R$ 45,00 | Fundo claro, tipografia discreta e QR em destaque. |
-| Evento | Evento | R$ 62,00 | Moldura escura com destaque para o título do evento. |
-| Toque e Escaneie | Loja | R$ 65,00 | Ícone de toque NFC ao lado do QR para dupla leitura. |
+| Pizzaria | Pizzaria | R$ 30,00 | Display acrílico 10x15 cm com decoração de pizzaria, QR code e NFC para cardápio digital. |
+| Hamburgueria | Hamburgueria | R$ 30,00 | Display acrílico 10x15 cm para cardápio digital, tema hamburgueria. |
+| Cafeteria | Cafeteria | R$ 30,00 | Display acrílico 10x15 cm para cafeteria, menu digital com QR code e NFC. |
+| Salão de beleza | Salão de beleza | R$ 30,00 | Display acrílico 10x15 cm para salão de beleza, menu digital com QR code e NFC. |
+| Barbearia | Barbearia | R$ 30,00 | Display acrílico 10x15 cm para barbearia, acesso digital com QR code e NFC. |
+| Artesanato | Artesanato | R$ 30,00 | Display acrílico 10x15 cm para loja de artesanato, catálogo digital com QR code e NFC. |
+| Futurist | Restaurante | R$ 30,00 | Display acrílico 10x15 cm para restaurante futurista, menu digital com QR code e NFC. |
+| Vegetariano e Vegano | Restaurante | R$ 30,00 | Display acrílico 10x15 cm para restaurante vegano e vegetariano, menu digital com QR code e NFC. |
+| Quiosque de praia | Quiosque de praia | R$ 30,00 | Display acrílico 10x15 cm para quiosque de praia, menu digital com QR code e NFC. |
+| Ótica | Ótica | R$ 30,00 | Display acrílico 10x15 cm para ótica, catálogo digital com QR code e NFC. |
+| Customizado | Personalizado | sob consulta | Envie o nome do seu comércio, sua arte e as instruções para criar um grafismo exclusivo. |
 
 ## Páginas
 
 - [Início](https://www.displayja.com.br/): biblioteca de modelos, como funciona e personalização.
-- [Clássico](https://www.displayja.com.br/personalizar/classico)
-- [Faixa](https://www.displayja.com.br/personalizar/faixa)
-- [Foodtruck](https://www.displayja.com.br/personalizar/foodtruck)
-- [Minimal](https://www.displayja.com.br/personalizar/minimal)
-- [Evento](https://www.displayja.com.br/personalizar/evento)
-- [Toque e Escaneie](https://www.displayja.com.br/personalizar/tag-nfc)
+- [Pizzaria](https://www.displayja.com.br/personalizar/display-pizzaria)
+- [Hamburgueria](https://www.displayja.com.br/personalizar/display-hamburgeria)
+- [Cafeteria](https://www.displayja.com.br/personalizar/display-cafetaria)
+- [Salão de beleza](https://www.displayja.com.br/personalizar/display-salodebeleza)
+- [Barbearia](https://www.displayja.com.br/personalizar/display-barbearia)
+- [Artesanato](https://www.displayja.com.br/personalizar/display-artesanato)
+- [Futurist](https://www.displayja.com.br/personalizar/display-futurist)
+- [Vegetariano e Vegano](https://www.displayja.com.br/personalizar/display-vegetariano)
+- [Quiosque de praia](https://www.displayja.com.br/personalizar/display-praia)
+- [Ótica](https://www.displayja.com.br/personalizar/display-otica)
+- [Customizado](https://www.displayja.com.br/personalizar/customizado)
 
 ## Perguntas frequentes
 
@@ -59,6 +70,9 @@ trocado sem tocar na peça impressa.
 **O display funciona com NFC?**
 Sim, e o NFC está incluído no preço. A tag grava a mesma URL do QR; a leitura é feita
 aproximando o celular compatível.
+
+**Qual é o tamanho do display?**
+O display é de acrílico, 10x15 cm, para uso em mesa ou balcão.
 
 **Quais formas de pagamento são aceitas?**
 O pagamento é processado pelo Mercado Pago, com Pix, cartão ou boleto.
