@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -32,6 +32,8 @@ export default function Home() {
     | BusinessCategory[]
     | undefined;
   const seedDefaultCategories = useMutation(api.categories.seedDefaults);
+  const ensureCustomizado = useMutation(api.designs.ensureCustomizado);
+  const ensuredCustomizadoRef = useRef(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const [selectedLinkType, setSelectedLinkType] = useState("");
   const [categoryError, setCategoryError] = useState("");
@@ -44,6 +46,15 @@ export default function Home() {
       );
     });
   }, [businessCategories, seedDefaultCategories]);
+
+  useEffect(() => {
+    if (designs === undefined || ensuredCustomizadoRef.current) return;
+    if (designs.some((design) => design.key === "customizado")) return;
+    ensuredCustomizadoRef.current = true;
+    void ensureCustomizado().catch(() => {
+      // Ignore if the backend has not deployed ensureCustomizado yet.
+    });
+  }, [designs, ensureCustomizado]);
 
   const selectedCategory = businessCategories?.find(
     (category) => category._id === selectedCategoryId,

@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -167,6 +167,8 @@ export default function Customize() {
     | BusinessCategory[]
     | undefined;
   const seedDefaultCategories = useMutation(api.categories.seedDefaults);
+  const ensureCustomizado = useMutation(api.designs.ensureCustomizado);
+  const ensuredCustomizadoRef = useRef(false);
   const createOrder = useMutation(api.orders.create);
   const generateUploadUrl = useMutation(api.orders.generateUploadUrl);
 
@@ -215,6 +217,16 @@ export default function Customize() {
       );
     });
   }, [businessCategories, seedDefaultCategories]);
+
+  useEffect(() => {
+    if (key !== "customizado" || designs === undefined || design || ensuredCustomizadoRef.current) {
+      return;
+    }
+    ensuredCustomizadoRef.current = true;
+    void ensureCustomizado().catch(() => {
+      // Ignore if the backend has not deployed ensureCustomizado yet.
+    });
+  }, [key, designs, design, ensureCustomizado]);
 
   function formatCustomerDocument(value: string, type: "CPF" | "CNPJ") {
     const digits = value.replace(/\D/g, "").slice(0, type === "CPF" ? 11 : 14);

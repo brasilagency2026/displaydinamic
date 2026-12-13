@@ -342,6 +342,17 @@ export const deleteAdmin = mutation({
   },
 });
 
+const CUSTOMIZADO_SEED = {
+  key: "customizado",
+  name: "Customizado",
+  description: "Envie o nome do seu comércio, sua arte e as instruções para criar um grafismo exclusivo.",
+  longDescription: "Envie o nome do seu comércio, seu logotipo ou arte e uma descrição do negócio. Nossa equipe usará essas informações para criar um grafismo exclusivo para o seu display antes da produção.",
+  category: "Personalizado",
+  priceCents: 4900,
+  nfcExtraCents: 0,
+  template: "classico",
+};
+
 const SEED = [
   {
     key: "classico",
@@ -397,17 +408,27 @@ const SEED = [
     priceCents: 6500,
     nfcExtraCents: 0,
   },
-  {
-    key: "customizado",
-    name: "Customizado",
-    description: "Envie o nome do seu comércio, sua arte e as instruções para criar um grafismo exclusivo.",
-    longDescription: "Envie o nome do seu comércio, seu logotipo ou arte e uma descrição do negócio. Nossa equipe usará essas informações para criar um grafismo exclusivo para o seu display antes da produção.",
-    category: "Personalizado",
-    priceCents: 4900,
-    nfcExtraCents: 0,
-    template: "classico",
-  },
+  CUSTOMIZADO_SEED,
 ];
+
+export const ensureCustomizado = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const existing = await ctx.db
+      .query("designs")
+      .withIndex("by_key", (q) => q.eq("key", CUSTOMIZADO_SEED.key))
+      .unique();
+    if (!existing) {
+      await ctx.db.insert("designs", { ...CUSTOMIZADO_SEED, active: true });
+      return { restored: true };
+    }
+    if (!existing.active || existing.archived) {
+      await ctx.db.patch(existing._id, { active: true, archived: false });
+      return { restored: true };
+    }
+    return { restored: false };
+  },
+});
 
 // Rode uma vez: npx convex run designs:seed
 export const seed = mutation({
@@ -423,6 +444,9 @@ export const seed = mutation({
       if (!existing) {
         await ctx.db.insert("designs", { ...d, active: true });
         created++;
+      } else if (d.key === CUSTOMIZADO_SEED.key && (!existing.active || existing.archived)) {
+        await ctx.db.patch(existing._id, { active: true, archived: false });
+        updated++;
       }
     }
     const designs = await ctx.db.query("designs").collect();
