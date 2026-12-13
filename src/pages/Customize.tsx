@@ -46,6 +46,7 @@ const BRAZILIAN_STATES = [
 type DestinationType =
   | "url"
   | "payment_link"
+  | "pix"
   | "google_review"
   | "whatsapp"
   | "instagram"
@@ -56,6 +57,7 @@ type BusinessCategory = { _id: string; name: string; linkTypes: DestinationType[
 const DESTINATION_TYPES: { value: DestinationType; label: string }[] = [
   { value: "url", label: "Link URL" },
   { value: "payment_link", label: "Link de pagamento" },
+  { value: "pix", label: "Pagamento Pix" },
   { value: "google_review", label: "Avaliação Google" },
   { value: "whatsapp", label: "WhatsApp" },
   { value: "instagram", label: "Instagram" },
@@ -89,6 +91,7 @@ function createDestinationUrl(type: DestinationType, value: string): string {
 
   if (type === "url") return parseDestinationUrl(input).toString();
   if (type === "payment_link") return parseDestinationUrl(input).toString();
+  if (type === "pix") return parseDestinationUrl(input).toString();
   if (type === "google_review") return parseDestinationUrl(input).toString();
 
   if (type === "whatsapp") {
@@ -114,7 +117,7 @@ function createDestinationUrl(type: DestinationType, value: string): string {
   }
 
   const socialDomains: Record<
-    Exclude<DestinationType, "url" | "payment_link" | "google_review" | "whatsapp">,
+    Exclude<DestinationType, "url" | "payment_link" | "pix" | "google_review" | "whatsapp">,
     string[]
   > = {
     instagram: ["instagram.com", "www.instagram.com"],
@@ -585,6 +588,7 @@ export default function Customize() {
           <label>
             {destinationType === "url" && "URL de destino"}
             {destinationType === "payment_link" && "Link de pagamento"}
+            {destinationType === "pix" && "Link de pagamento Pix"}
             {destinationType === "google_review" && "Link para avaliação no Google"}
             {destinationType === "whatsapp" && "Número do WhatsApp com DDI e DDD"}
             {destinationType === "instagram" && "Usuário ou link do Instagram"}
@@ -600,15 +604,17 @@ export default function Customize() {
                   ? "https://seusite.com.br/cardapio"
                   : destinationType === "payment_link"
                     ? "https://link.mercadopago.com.br/seulink"
-                    : destinationType === "google_review"
-                      ? "https://g.page/r/seulien/review"
-                  : destinationType === "whatsapp"
-                    ? "+55 11 99999-9999"
-                    : destinationType === "instagram"
-                      ? "@seuperfil ou instagram.com/seuperfil"
-                      : destinationType === "facebook"
-                        ? "nomedapagina ou facebook.com/nomedapagina"
-                        : "@seucanal ou youtube.com/@seucanal"
+                    : destinationType === "pix"
+                      ? "https://seu-banco-ou-link-pix..."
+                      : destinationType === "google_review"
+                        ? "https://g.page/r/seulien/review"
+                        : destinationType === "whatsapp"
+                          ? "+55 11 99999-9999"
+                          : destinationType === "instagram"
+                            ? "@seuperfil ou instagram.com/seuperfil"
+                            : destinationType === "facebook"
+                              ? "nomedapagina ou facebook.com/nomedapagina"
+                              : "@seucanal ou youtube.com/@seucanal"
               }
               value={destinationUrl}
               onChange={(e) => setDestinationUrl(e.target.value)}

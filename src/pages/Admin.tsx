@@ -16,6 +16,7 @@ const TEMPLATES = [
 const LINK_TYPES = [
   { value: "url", label: "Link URL" },
   { value: "payment_link", label: "Link de pagamento" },
+  { value: "pix", label: "Pagamento Pix" },
   { value: "google_review", label: "Avaliação Google" },
   { value: "whatsapp", label: "WhatsApp" },
   { value: "instagram", label: "Instagram" },

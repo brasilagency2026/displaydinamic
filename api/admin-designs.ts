@@ -6,6 +6,7 @@ const TEMPLATES = new Set(["classico", "faixa", "foodtruck", "minimal", "evento"
 const LINK_TYPES = new Set([
   "url",
   "payment_link",
+  "pix",
   "google_review",
   "whatsapp",
   "instagram",

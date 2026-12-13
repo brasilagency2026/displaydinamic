@@ -219,6 +219,7 @@ export const createDemoRedirect = mutation({
       v.literal("facebook"),
       v.literal("tiktok"),
       v.literal("mercadolivre_payment"),
+      v.literal("pix"),
     ),
     destination: v.string(),
   },

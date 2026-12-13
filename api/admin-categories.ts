@@ -5,6 +5,7 @@ import { isSameOrigin, noStore, requireAdmin } from "./_admin.js";
 const LINK_TYPES = new Set([
   "url",
   "payment_link",
+  "pix",
   "google_review",
   "whatsapp",
   "instagram",

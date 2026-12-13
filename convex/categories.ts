@@ -4,6 +4,7 @@ import { mutation, query } from "./_generated/server";
 const LINK_TYPES = new Set([
   "url",
   "payment_link",
+  "pix",
   "google_review",
   "whatsapp",
   "instagram",
@@ -89,6 +90,23 @@ export const enableGoogleReviewType = mutation({
       if (!category.linkTypes.includes("google_review")) {
         await ctx.db.patch(category._id, {
           linkTypes: [...category.linkTypes, "google_review"],
+        });
+        updated++;
+      }
+    }
+    return { updated };
+  },
+});
+
+export const enablePixType = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const categories = await ctx.db.query("businessCategories").collect();
+    let updated = 0;
+    for (const category of categories) {
+      if (!category.linkTypes.includes("pix")) {
+        await ctx.db.patch(category._id, {
+          linkTypes: [...category.linkTypes, "pix"],
         });
         updated++;
       }

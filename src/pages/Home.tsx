@@ -14,6 +14,7 @@ type BusinessCategory = {
 const LINK_TYPE_LABELS: Record<string, string> = {
   url: "Lien URL",
   payment_link: "Lien de paiement",
+  pix: "Pagamento Pix",
   google_review: "Évaluation Google",
   whatsapp: "WhatsApp",
   instagram: "Instagram",

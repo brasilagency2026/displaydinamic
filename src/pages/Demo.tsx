@@ -9,6 +9,7 @@ const DESTINATION_OPTIONS = [
   { value: "facebook", label: "ID do Facebook", hint: "Informe o nome/ID da página ou o link." },
   { value: "tiktok", label: "ID do TikTok", hint: "Informe o @usuário ou o link do perfil." },
   { value: "mercadolivre_payment", label: "Link de pagamento Mercado Livre", hint: "Cole o link de pagamento Mercado Livre ou Mercado Pago." },
+  { value: "pix", label: "Pagamento Pix", hint: "Cole o link de pagamento Pix." },
 ] as const;
 
 type DestinationType = (typeof DESTINATION_OPTIONS)[number]["value"];
@@ -149,7 +150,9 @@ export default function Demo() {
                         ? "@seuperfil"
                         : destinationType === "mercadolivre_payment"
                           ? "https://mpago.la/..."
-                          : "https://..."
+                          : destinationType === "pix"
+                            ? "https://seu-banco-ou-link-pix..."
+                            : "https://..."
               }
             />
           </label>

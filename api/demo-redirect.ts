@@ -10,6 +10,7 @@ const DESTINATION_TYPES = [
   "facebook",
   "tiktok",
   "mercadolivre_payment",
+  "pix",
 ] as const;
 
 type DestinationType = (typeof DESTINATION_TYPES)[number];
