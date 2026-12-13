@@ -51,7 +51,8 @@ type DestinationType =
   | "whatsapp"
   | "instagram"
   | "facebook"
-  | "youtube";
+  | "youtube"
+  | "tiktok";
 type BusinessCategory = { _id: string; name: string; linkTypes: DestinationType[] };
 
 const DESTINATION_TYPES: { value: DestinationType; label: string }[] = [
@@ -63,6 +64,7 @@ const DESTINATION_TYPES: { value: DestinationType; label: string }[] = [
   { value: "instagram", label: "Instagram" },
   { value: "facebook", label: "Facebook" },
   { value: "youtube", label: "YouTube" },
+  { value: "tiktok", label: "TikTok" },
 ];
 
 function isDestinationType(value: string): value is DestinationType {
@@ -123,10 +125,11 @@ function createDestinationUrl(type: DestinationType, value: string): string {
     instagram: ["instagram.com", "www.instagram.com"],
     facebook: ["facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com"],
     youtube: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be"],
+    tiktok: ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com"],
   };
   const looksLikeUrl =
     /^https?:\/\//i.test(input) ||
-    /^(www\.)?(instagram\.com|facebook\.com|fb\.com|youtube\.com|youtu\.be)(\/|$|\?)/i.test(input);
+    /^(www\.)?(instagram\.com|facebook\.com|fb\.com|youtube\.com|youtu\.be|tiktok\.com|vm\.tiktok\.com)(\/|$|\?)/i.test(input);
 
   if (looksLikeUrl) {
     const url = parseDestinationUrl(input);
@@ -154,6 +157,12 @@ function createDestinationUrl(type: DestinationType, value: string): string {
       throw new Error("Saisissez le nom de la chaîne YouTube ou son lien.");
     }
     return `https://www.youtube.com/@${username}`;
+  }
+  if (type === "tiktok") {
+    if (!/^[A-Za-z0-9._]{2,24}$/.test(username)) {
+      throw new Error("Informe um nome de usuário válido do TikTok ou o link do perfil.");
+    }
+    return `https://www.tiktok.com/@${username}`;
   }
 
   throw new Error("Choisissez un type de lien valide.");
@@ -606,6 +615,7 @@ export default function Customize() {
             {destinationType === "instagram" && "Usuário ou link do Instagram"}
             {destinationType === "facebook" && "Página ou link do Facebook"}
             {destinationType === "youtube" && "Canal ou link do YouTube"}
+            {destinationType === "tiktok" && "Usuário ou link do TikTok"}
             <input
               required
               type="text"
@@ -626,7 +636,9 @@ export default function Customize() {
                             ? "@seuperfil ou instagram.com/seuperfil"
                             : destinationType === "facebook"
                               ? "nomedapagina ou facebook.com/nomedapagina"
-                              : "@seucanal ou youtube.com/@seucanal"
+                              : destinationType === "youtube"
+                                ? "@seucanal ou youtube.com/@seucanal"
+                                : "@seuperfil ou tiktok.com/@seuperfil"
               }
               value={destinationUrl}
               onChange={(e) => setDestinationUrl(e.target.value)}

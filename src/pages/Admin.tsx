@@ -22,6 +22,7 @@ const LINK_TYPES = [
   { value: "instagram", label: "Instagram" },
   { value: "facebook", label: "Facebook" },
   { value: "youtube", label: "YouTube" },
+  { value: "tiktok", label: "TikTok" },
 ] as const;
 type LinkType = (typeof LINK_TYPES)[number]["value"];
 

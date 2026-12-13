@@ -11,6 +11,7 @@ const LINK_TYPES = new Set([
   "instagram",
   "facebook",
   "youtube",
+  "tiktok",
 ]);
 
 type CategoryInput = {

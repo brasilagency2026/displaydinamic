@@ -10,6 +10,7 @@ const LINK_TYPES = new Set([
   "instagram",
   "facebook",
   "youtube",
+  "tiktok",
 ]);
 const DEFAULT_CATEGORIES = [
   "Restaurante",
@@ -107,6 +108,23 @@ export const enablePixType = mutation({
       if (!category.linkTypes.includes("pix")) {
         await ctx.db.patch(category._id, {
           linkTypes: [...category.linkTypes, "pix"],
+        });
+        updated++;
+      }
+    }
+    return { updated };
+  },
+});
+
+export const enableTiktokType = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const categories = await ctx.db.query("businessCategories").collect();
+    let updated = 0;
+    for (const category of categories) {
+      if (!category.linkTypes.includes("tiktok")) {
+        await ctx.db.patch(category._id, {
+          linkTypes: [...category.linkTypes, "tiktok"],
         });
         updated++;
       }
