@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import DisplayPreview, { QrSvg } from "../components/DisplayPreview";
 import { brl } from "../lib/format";
-import { LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
+import { IMAGE_ACCEPT, LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
 
 const ADMIN_EMAIL = "glwebagency2@gmail.com";
 const TEMPLATES = [
@@ -497,6 +497,7 @@ export default function Admin() {
           "image/png": "png",
           "image/svg+xml": "svg",
           "image/webp": "webp",
+          "image/avif": "avif",
         };
         triggerDownload(
           blob,
@@ -1237,10 +1238,10 @@ export default function Admin() {
                 )}
               </div>
               <label>
-                Photos du produit (PNG, JPG, WEBP ou SVG — 5 Mo max. par photo)
+                Photos du produit (PNG, JPG, WEBP, AVIF ou SVG — 5 Mo max. par photo)
                 <input
                   type="file"
-                  accept={LOGO_TYPES.join(",")}
+                  accept={IMAGE_ACCEPT}
                   multiple
                   onChange={(event) => onImageChange(event.target.files)}
                 />
@@ -1309,7 +1310,7 @@ export default function Admin() {
                 Photos supplémentaires de la fiche produit (sans type de lien; non affichées dans la bibliothèque ni proposées comme variantes à l’achat)
                 <input
                   type="file"
-                  accept={LOGO_TYPES.join(",")}
+                  accept={IMAGE_ACCEPT}
                   multiple
                   onChange={(event) => onGalleryImageChange(event.target.files)}
                 />

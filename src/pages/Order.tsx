@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { api } from "../../convex/_generated/api";
 import DisplayPreview, { QrSvg } from "../components/DisplayPreview";
 import { brl, qrUrlFor, STATUS_LABEL } from "../lib/format";
-import { EXTRA_TYPES, LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
+import { EXTRA_ACCEPT, EXTRA_TYPES, IMAGE_ACCEPT, LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
 
 export default function Order() {
   const { token = "" } = useParams();
@@ -201,7 +201,7 @@ export default function Order() {
             Trocar logo
             <input
               type="file"
-              accept={LOGO_TYPES.join(",")}
+              accept={IMAGE_ACCEPT}
               disabled={busy}
               onChange={(e) => onFile(e.target.files?.[0], "logo")}
             />
@@ -210,7 +210,7 @@ export default function Order() {
             Enviar outros arquivos (artes, fotos, PDF — até 15 MB cada)
             <input
               type="file"
-              accept={EXTRA_TYPES.join(",")}
+              accept={EXTRA_ACCEPT}
               disabled={busy}
               onChange={(e) => onFile(e.target.files?.[0], "extra")}
             />

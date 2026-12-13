@@ -5,7 +5,13 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import DisplayPreview from "../components/DisplayPreview";
 import { brl } from "../lib/format";
-import { EXTRA_TYPES, LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
+import {
+  EXTRA_ACCEPT,
+  EXTRA_TYPES,
+  isImageFile,
+  uploadFile,
+  validateFile,
+} from "../lib/upload";
 
 const BRAZILIAN_STATES = [
   ["AC", "Acre"],
@@ -256,7 +262,7 @@ export default function Customize() {
     setFilePreview(null);
     if (!file) return;
 
-    const isImage = LOGO_TYPES.includes(file.type);
+    const isImage = isImageFile(file);
     const problem = validateFile(file, EXTRA_TYPES, isImage ? 5 : 15);
     if (problem) {
       setError(problem);
@@ -289,7 +295,7 @@ export default function Customize() {
       if (isCustomizable && personalizationFile) {
         const uploadUrl = await generateUploadUrl();
         personalizationFileStorageId = await uploadFile(uploadUrl, personalizationFile);
-        if (LOGO_TYPES.includes(personalizationFile.type)) {
+        if (isImageFile(personalizationFile)) {
           logoStorageId = personalizationFileStorageId;
         }
       }
@@ -510,17 +516,17 @@ export default function Customize() {
                 />
               </label>
               <label>
-                Logo ou arte (PNG, JPG, WEBP, SVG ou PDF; imagens até 5 MB, PDF até 15 MB)
+                Logo ou arte (PNG, JPG, WEBP, AVIF, SVG ou PDF; imagens até 5 MB, PDF até 15 MB)
                 <input
                   type="file"
-                  accept={EXTRA_TYPES.join(",")}
+                  accept={EXTRA_ACCEPT}
                   onChange={(event) => onPersonalizationFileChange(event.target.files?.[0])}
                 />
               </label>
               {personalizationFile && (
                 <p className="hint">
                   Arquivo selecionado: {personalizationFile.name}
-                  {LOGO_TYPES.includes(personalizationFile.type) ? " (máx. 5 MB)" : " (máx. 15 MB)"}
+                  {isImageFile(personalizationFile) ? " (máx. 5 MB)" : " (máx. 15 MB)"}
                 </p>
               )}
             </fieldset>
