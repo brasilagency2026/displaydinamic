@@ -116,6 +116,13 @@ function normalizeDemoDestination(type: string, input: string): string {
     return `${platform.base}${identifier}`;
   }
 
+  if (type === "pix" && value.startsWith("000201")) {
+    if (!isValidPixPayload(value)) {
+      throw new Error("Código Pix inválido");
+    }
+    return value;
+  }
+
   const url = new URL(normalizeUrl(value));
   if (type === "youtube" && !["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"].includes(url.hostname.toLowerCase())) {
     throw new Error("Saisissez un lien YouTube valide.");

@@ -1,5 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
+import PixFields, {
+  EMPTY_PIX_FORM,
+  evaluatePixForm,
+  type PixFormValue,
+} from "../components/PixFields";
 
 const DESTINATION_OPTIONS = [
   { value: "url", label: "Link URL", hint: "Informe o endereço completo do site." },
@@ -9,7 +14,7 @@ const DESTINATION_OPTIONS = [
   { value: "facebook", label: "ID do Facebook", hint: "Informe o nome/ID da página ou o link." },
   { value: "tiktok", label: "ID do TikTok", hint: "Informe o @usuário ou o link do perfil." },
   { value: "mercadolivre_payment", label: "Link de pagamento Mercado Livre", hint: "Cole o link de pagamento Mercado Livre ou Mercado Pago." },
-  { value: "pix", label: "Pagamento Pix", hint: "Cole o link de pagamento Pix." },
+  { value: "pix", label: "Pagamento Pix", hint: "Informe sua chave Pix (telefone, e-mail, CPF, CNPJ ou chave aleatória)." },
 ] as const;
 
 type DestinationType = (typeof DESTINATION_OPTIONS)[number]["value"];
@@ -18,6 +23,7 @@ type CreatedRedirect = { redirectUrl: string; destinationUrl: string; qrDataUrl:
 export default function Demo() {
   const [destinationType, setDestinationType] = useState<DestinationType>("url");
   const [destination, setDestination] = useState("");
+  const [pixForm, setPixForm] = useState<PixFormValue>(EMPTY_PIX_FORM);
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -46,15 +52,24 @@ export default function Demo() {
 
   async function createRedirect(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
     setError("");
     setStatus("");
+    let nextDestination = destination;
+    if (destinationType === "pix") {
+      const pixResult = evaluatePixForm(pixForm);
+      if (!pixResult.ok) {
+        setError(pixResult.error);
+        return;
+      }
+      nextDestination = pixResult.payload;
+    }
+    setBusy(true);
     try {
       const response = await fetch("/api/demo-redirect", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ destinationType, destination }),
+        body: JSON.stringify({ destinationType, destination: nextDestination }),
       });
       if (!response.ok) {
         const body = (await response.json()) as { error?: unknown };
@@ -127,38 +142,46 @@ export default function Demo() {
               ))}
             </select>
           </label>
-          <label>
-            {selectedOption.label}
-            <input
-              required
-              type="text"
-              maxLength={2000}
-              value={destination}
-              onChange={(event) => {
-                setDestination(event.target.value);
-                setError("");
-                setStatus("");
-              }}
-              placeholder={
-                destinationType === "whatsapp"
-                  ? "+55 11 99999-9999"
-                  : destinationType === "instagram"
-                    ? "@seuperfil"
-                    : destinationType === "facebook"
-                      ? "minhapagina"
-                      : destinationType === "tiktok"
-                        ? "@seuperfil"
-                        : destinationType === "mercadolivre_payment"
-                          ? "https://mpago.la/..."
-                          : destinationType === "pix"
-                            ? "https://seu-banco-ou-link-pix..."
+          {destinationType === "pix" ? (
+            <PixFields value={pixForm} onChange={setPixForm} disabled={busy} />
+          ) : (
+            <label>
+              {selectedOption.label}
+              <input
+                required
+                type="text"
+                maxLength={2000}
+                value={destination}
+                onChange={(event) => {
+                  setDestination(event.target.value);
+                  setError("");
+                  setStatus("");
+                }}
+                placeholder={
+                  destinationType === "whatsapp"
+                    ? "+55 11 99999-9999"
+                    : destinationType === "instagram"
+                      ? "@seuperfil"
+                      : destinationType === "facebook"
+                        ? "minhapagina"
+                        : destinationType === "tiktok"
+                          ? "@seuperfil"
+                          : destinationType === "mercadolivre_payment"
+                            ? "https://mpago.la/..."
                             : "https://..."
-              }
-            />
-          </label>
+                }
+              />
+            </label>
+          )}
           <p className="hint">{selectedOption.hint}</p>
           {error && <p className="error">{error}</p>}
-          <button className="btn" type="submit" disabled={busy || !destination.trim()}>
+          <button
+            className="btn"
+            type="submit"
+            disabled={
+              busy || (destinationType === "pix" ? !pixForm.key.trim() : !destination.trim())
+            }
+          >
             {busy ? "Atualizando destino…" : "Atualizar destino do QR"}
           </button>
         </form>
