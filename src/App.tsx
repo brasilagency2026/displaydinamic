@@ -19,7 +19,6 @@ export default function App() {
           <a href="/#modelos">Modelos</a>
           <Link to="/quem-somos">Quem somos</Link>
           <Link to="/contato">Contato</Link>
-          <Link to="/demo">Demo QR</Link>
         </nav>
       </header>
       <main>
