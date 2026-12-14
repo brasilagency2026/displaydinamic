@@ -4,7 +4,13 @@ import { useMutation, useQuery } from "convex/react";
 import QRCode from "qrcode";
 import { api } from "../../convex/_generated/api";
 import DisplayPreview, { QrSvg } from "../components/DisplayPreview";
+import PixFields, {
+  evaluatePixForm,
+  pixInitialValueFromPayload,
+  type PixFormValue,
+} from "../components/PixFields";
 import { brl, qrUrlFor, STATUS_LABEL } from "../lib/format";
+import { isPixPayload } from "../lib/pix";
 import { EXTRA_ACCEPT, EXTRA_TYPES, IMAGE_ACCEPT, LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
 
 export default function Order() {
@@ -16,6 +22,7 @@ export default function Order() {
   const updateDestination = useMutation(api.orders.updateDestination);
 
   const [destination, setDestination] = useState<string | null>(null);
+  const [pixForm, setPixForm] = useState<PixFormValue | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,6 +39,18 @@ export default function Order() {
 
   const qrUrl = qrUrlFor(order.slug);
   const currentDestination = destination ?? order.destinationUrl;
+  const isPixDestination =
+    order.destinationType === "pix" || isPixPayload(currentDestination);
+  const activePixForm =
+    pixForm ??
+    pixInitialValueFromPayload(order.destinationUrl, {
+      name: order.businessName === "Seu Negócio" ? "" : order.businessName,
+    });
+  const activePixResult = isPixDestination
+    ? evaluatePixForm(activePixForm, {
+        name: order.businessName === "Seu Negócio" ? undefined : order.businessName,
+      })
+    : null;
 
   async function run(action: () => Promise<void>, success: string) {
     setBusy(true);
@@ -64,6 +83,15 @@ export default function Order() {
     }, kind === "logo" ? "Logo atualizada." : "Arquivo enviado.");
   }
 
+  async function copyPixCode() {
+    try {
+      await navigator.clipboard.writeText(currentDestination);
+      setMessage("Código Pix copiado.");
+    } catch {
+      setMessage("Não foi possível copiar automaticamente. Selecione o código abaixo.");
+    }
+  }
+
   async function payNow() {
     await run(async () => {
       const response = await fetch("/api/create-order", {
@@ -80,7 +108,7 @@ export default function Order() {
   async function downloadQr() {
     try {
       const dataUrl = await QRCode.toDataURL(currentDestination, {
-        errorCorrectionLevel: "H",
+        errorCorrectionLevel: isPixDestination ? "M" : "H",
         width: 1200,
         margin: 4,
       });
@@ -149,42 +177,85 @@ export default function Order() {
           <p>
             Acessos pela tag NFC e links de acompanhamento: <strong>{order.scans}</strong>
           </p>
-          <label>
-            Destino atual
-            <input
-              type="text"
-              inputMode="url"
-              value={currentDestination}
-              onChange={(e) => setDestination(e.target.value)}
-            />
-          </label>
-          <button
-            className="btn secondary"
-            disabled={busy || destination === null || destination === order.destinationUrl}
-            onClick={() =>
-              run(async () => {
-                await updateDestination({ token, destinationUrl: destination ?? "" });
-                setDestination(null);
-              }, "Endereço atualizado.")
-            }
-          >
-            Salvar destino
-          </button>
-          <p className="hint">
-            O QR code abre diretamente o endereço acima. A tag NFC continua usando o link de acompanhamento DisplayJá.
-          </p>
+          {isPixDestination ? (
+            <>
+              <PixFields
+                value={activePixForm}
+                onChange={setPixForm}
+                fallbackName={order.businessName === "Seu Negócio" ? undefined : order.businessName}
+                disabled={busy}
+              />
+              <button
+                className="btn secondary"
+                type="button"
+                disabled={
+                  busy ||
+                  !activePixResult?.ok ||
+                  activePixResult.payload === order.destinationUrl
+                }
+                onClick={() => {
+                  if (!activePixResult?.ok) return;
+                  void run(async () => {
+                    await updateDestination({ token, destinationUrl: activePixResult.payload });
+                    setPixForm(null);
+                  }, "Código Pix atualizado.");
+                }}
+              >
+                Salvar Pix
+              </button>
+              <p className="hint">
+                O QR code codifica o Pix copia e cola diretamente. A tag NFC abre uma página rápida para o cliente copiar o código Pix.
+              </p>
+            </>
+          ) : (
+            <>
+              <label>
+                Destino atual
+                <input
+                  type="text"
+                  inputMode="url"
+                  value={currentDestination}
+                  onChange={(e) => setDestination(e.target.value)}
+                />
+              </label>
+              <button
+                className="btn secondary"
+                disabled={busy || destination === null || destination === order.destinationUrl}
+                onClick={() =>
+                  run(async () => {
+                    await updateDestination({ token, destinationUrl: destination ?? "" });
+                    setDestination(null);
+                  }, "Endereço atualizado.")
+                }
+              >
+                Salvar destino
+              </button>
+              <p className="hint">
+                O QR code abre diretamente o endereço acima. A tag NFC continua usando o link de acompanhamento DisplayJá.
+              </p>
+            </>
+          )}
           <div className="qr-box">
-            <svg id="qr-download" viewBox="0 0 37 37" xmlns="http://www.w3.org/2000/svg" width={160} height={160}>
-              <rect width={37} height={37} fill="#ffffff" />
-              <QrSvg value={currentDestination} x={2} y={2} size={33} />
+            <svg id="qr-download" viewBox="0 0 43 43" xmlns="http://www.w3.org/2000/svg" width={160} height={160}>
+              <rect width={43} height={43} fill="#ffffff" />
+              <QrSvg value={currentDestination} x={5} y={5} size={33} color="#000000" />
             </svg>
             <div>
-              <p className="hint">Endereço codificado no QR code:</p>
-              <code>{currentDestination}</code>
-              <p>
-                <button className="btn secondary" onClick={downloadQr}>
+              <p className="hint">
+                {isPixPayload(currentDestination)
+                  ? "Pix copia e cola codificado no QR code:"
+                  : "Endereço codificado no QR code:"}
+              </p>
+              <code className="pix-payload">{currentDestination}</code>
+              <p className="qr-actions">
+                <button className="btn secondary" type="button" onClick={downloadQr}>
                   Baixar QR code (PNG)
                 </button>
+                {isPixPayload(currentDestination) && (
+                  <button className="btn secondary" type="button" onClick={() => void copyPixCode()}>
+                    Copiar código Pix
+                  </button>
+                )}
               </p>
             </div>
           </div>

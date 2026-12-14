@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import DisplayPreview from "../components/DisplayPreview";
+import PixFields, { EMPTY_PIX_FORM, evaluatePixForm, type PixFormValue } from "../components/PixFields";
 import { brl } from "../lib/format";
 import {
   EXTRA_ACCEPT,
@@ -191,6 +192,7 @@ export default function Customize() {
   const [businessCategoryId, setBusinessCategoryId] = useState("");
   const [destinationType, setDestinationType] = useState<DestinationType | "">("");
   const [destinationUrl, setDestinationUrl] = useState("");
+  const [pixForm, setPixForm] = useState<PixFormValue>(EMPTY_PIX_FORM);
   const [quantity, setQuantity] = useState(1);
   const [customerName, setCustomerName] = useState("");
   const [customerDocumentType, setCustomerDocumentType] = useState<"CPF" | "CNPJ">("CPF");
@@ -306,11 +308,23 @@ export default function Customize() {
       return;
     }
     let normalizedDestinationUrl: string;
-    try {
-      normalizedDestinationUrl = createDestinationUrl(destinationType, destinationUrl);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Confira o destino informado.");
-      return;
+    if (destinationType === "pix") {
+      const pixResult = evaluatePixForm(pixForm, {
+        name: isCustomizable ? businessName : undefined,
+        city,
+      });
+      if (!pixResult.ok) {
+        setError(pixResult.error);
+        return;
+      }
+      normalizedDestinationUrl = pixResult.payload;
+    } else {
+      try {
+        normalizedDestinationUrl = createDestinationUrl(destinationType, destinationUrl);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Confira o destino informado.");
+        return;
+      }
     }
     setSubmitting(true);
     try {
@@ -575,6 +589,7 @@ export default function Customize() {
                 setBusinessCategoryId(category?._id ?? "");
                 setDestinationType(category?.linkTypes[0] ?? "");
                 setDestinationUrl("");
+                setPixForm(EMPTY_PIX_FORM);
               }}
             >
               <option value="">Selecione uma categoria</option>
@@ -598,6 +613,7 @@ export default function Customize() {
                 if (!isDestinationType(event.target.value)) return;
                 setDestinationType(event.target.value);
                 setDestinationUrl("");
+                setPixForm(EMPTY_PIX_FORM);
               }}
             >
               <option value="">Selecione um tipo de link</option>
@@ -606,28 +622,33 @@ export default function Customize() {
               ))}
             </select>
           </label>
-          <label>
-            {destinationType === "url" && "URL de destino"}
-            {destinationType === "payment_link" && "Link de pagamento"}
-            {destinationType === "pix" && "Link de pagamento Pix"}
-            {destinationType === "google_review" && "Link para avaliação no Google"}
-            {destinationType === "whatsapp" && "Número do WhatsApp com DDI e DDD"}
-            {destinationType === "instagram" && "Usuário ou link do Instagram"}
-            {destinationType === "facebook" && "Página ou link do Facebook"}
-            {destinationType === "youtube" && "Canal ou link do YouTube"}
-            {destinationType === "tiktok" && "Usuário ou link do TikTok"}
-            <input
-              required
-              type="text"
-              inputMode={destinationType === "whatsapp" ? "tel" : "url"}
-              disabled={!destinationType}
-              placeholder={
-                destinationType === "url"
-                  ? "https://seusite.com.br/cardapio"
-                  : destinationType === "payment_link"
-                    ? "https://link.mercadopago.com.br/seulink"
-                    : destinationType === "pix"
-                      ? "https://seu-banco-ou-link-pix..."
+          {destinationType === "pix" ? (
+            <PixFields
+              value={pixForm}
+              onChange={setPixForm}
+              fallbackName={isCustomizable ? businessName : undefined}
+              fallbackCity={city}
+            />
+          ) : (
+            <label>
+              {destinationType === "url" && "URL de destino"}
+              {destinationType === "payment_link" && "Link de pagamento"}
+              {destinationType === "google_review" && "Link para avaliação no Google"}
+              {destinationType === "whatsapp" && "Número do WhatsApp com DDI e DDD"}
+              {destinationType === "instagram" && "Usuário ou link do Instagram"}
+              {destinationType === "facebook" && "Página ou link do Facebook"}
+              {destinationType === "youtube" && "Canal ou link do YouTube"}
+              {destinationType === "tiktok" && "Usuário ou link do TikTok"}
+              <input
+                required
+                type="text"
+                inputMode={destinationType === "whatsapp" ? "tel" : "url"}
+                disabled={!destinationType}
+                placeholder={
+                  destinationType === "url"
+                    ? "https://seusite.com.br/cardapio"
+                    : destinationType === "payment_link"
+                      ? "https://link.mercadopago.com.br/seulink"
                       : destinationType === "google_review"
                         ? "https://g.page/r/seulien/review"
                         : destinationType === "whatsapp"
@@ -639,11 +660,12 @@ export default function Customize() {
                               : destinationType === "youtube"
                                 ? "@seucanal ou youtube.com/@seucanal"
                                 : "@seuperfil ou tiktok.com/@seuperfil"
-              }
-              value={destinationUrl}
-              onChange={(e) => setDestinationUrl(e.target.value)}
-            />
-          </label>
+                }
+                value={destinationUrl}
+                onChange={(e) => setDestinationUrl(e.target.value)}
+              />
+            </label>
+          )}
           <p className="hint">O QR code e a tag NFC serão configurados para esse destino.</p>
         </fieldset>
 

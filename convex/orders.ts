@@ -19,6 +19,49 @@ function assertSecret(secret: string) {
   }
 }
 
+function crc16(s: string): string {
+  let c = 0xffff;
+  for (let i = 0; i < s.length; i++) {
+    c ^= s.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff;
+    }
+  }
+  return c.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function readTlv(s: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  let i = 0;
+  while (i < s.length) {
+    const id = s.slice(i, i + 2);
+    const len = parseInt(s.slice(i + 2, i + 4), 10);
+    if (!Number.isInteger(len) || len < 0 || i + 4 + len > s.length) {
+      throw new Error("TLV inválido");
+    }
+    out[id] = s.slice(i + 4, i + 4 + len);
+    i += 4 + len;
+  }
+  return out;
+}
+
+function isValidPixPayload(payload: string): boolean {
+  if (!payload.startsWith("000201") || payload.length < 24 || payload.length > 512) {
+    return false;
+  }
+  try {
+    const body = payload.slice(0, -4);
+    const given = payload.slice(-4);
+    if (crc16(body) !== given) return false;
+    const fields = readTlv(payload);
+    if (!fields["26"]) return false;
+    const sub26 = readTlv(fields["26"]);
+    return sub26["00"]?.toLowerCase() === "br.gov.bcb.pix" && Boolean(sub26["01"]);
+  } catch {
+    return false;
+  }
+}
+
 function normalizeUrl(input: string): string {
   const trimmed = input.trim();
   const withProtocol = /^https?:\/\//i.test(trimmed)
@@ -29,6 +72,17 @@ function normalizeUrl(input: string): string {
     throw new Error("URL inválida");
   }
   return url.toString();
+}
+
+function normalizeDestination(input: string, destinationType?: string): string {
+  const trimmed = input.trim();
+  if (destinationType === "pix" && trimmed.startsWith("000201")) {
+    if (!isValidPixPayload(trimmed)) {
+      throw new Error("Código Pix inválido");
+    }
+    return trimmed;
+  }
+  return normalizeUrl(trimmed);
 }
 
 function normalizeDemoDestination(type: string, input: string): string {
@@ -168,7 +222,7 @@ export const create = mutation({
 
     const linkId = await ctx.db.insert("links", {
       slug,
-      destinationUrl: normalizeUrl(args.destinationUrl),
+      destinationUrl: normalizeDestination(args.destinationUrl, destinationType),
       active: true,
       scans: 0,
     });
@@ -323,7 +377,7 @@ export const updateDestination = mutation({
       .unique();
     if (!order) throw new Error("Pedido não encontrado");
     await ctx.db.patch(order.linkId, {
-      destinationUrl: normalizeUrl(destinationUrl),
+      destinationUrl: normalizeDestination(destinationUrl, order.destinationType),
     });
   },
 });

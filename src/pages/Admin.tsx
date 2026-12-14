@@ -170,6 +170,7 @@ export default function Admin() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
   const [downloadingQrId, setDownloadingQrId] = useState<string | null>(null);
+  const [copiedPixOrderId, setCopiedPixOrderId] = useState<string | null>(null);
   const [designs, setDesigns] = useState<AdminDesign[]>([]);
   const [businessCategories, setBusinessCategories] = useState<BusinessCategory[]>([]);
   const [designsLoading, setDesignsLoading] = useState(false);
@@ -1067,8 +1068,20 @@ export default function Admin() {
                               <QrSvg value={order.destinationUrl} x={4} y={4} size={92} />
                             </svg>
                             <div>
-                              <p className="hint">Adresse directement encodée dans le QR code :</p>
-                              <p><a href={destinationLink ?? order.destinationUrl} target="_blank" rel="noreferrer">{order.destinationUrl}</a></p>
+                              <p className="hint">
+                                {order.destinationUrl.startsWith("000201")
+                                  ? "Code Pix copia e cola encodé dans le QR code :"
+                                  : "Adresse directement encodée dans le QR code :"}
+                              </p>
+                              {order.destinationUrl.startsWith("000201") ? (
+                                <code className="pix-payload">{order.destinationUrl}</code>
+                              ) : (
+                                <p>
+                                  <a href={destinationLink ?? order.destinationUrl} target="_blank" rel="noreferrer">
+                                    {order.destinationUrl}
+                                  </a>
+                                </p>
+                              )}
                               {qrUrl && (
                                 <p className="hint">Lien de redirection DisplayJá (utilisé par la tag NFC) : {qrUrl}</p>
                               )}
@@ -1081,6 +1094,20 @@ export default function Admin() {
                                 >
                                   {downloadingQrId === order.id ? "Génération…" : "Télécharger PNG"}
                                 </button>
+                                {order.destinationUrl.startsWith("000201") && (
+                                  <button
+                                    className="btn secondary"
+                                    type="button"
+                                    onClick={() => {
+                                      void navigator.clipboard
+                                        .writeText(order.destinationUrl)
+                                        .then(() => setCopiedPixOrderId(order.id))
+                                        .catch(() => setDashboardError("Impossible de copier le code Pix."));
+                                    }}
+                                  >
+                                    {copiedPixOrderId === order.id ? "Code Pix copié" : "Copier le code Pix"}
+                                  </button>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -1089,8 +1116,10 @@ export default function Admin() {
                         <p>QR indisponible</p>
                       )}
                       <p>Scans : {order.scans}</p>
-                      <h4>Redirection demandée</h4>
-                      {destinationLink ? (
+                      <h4>{order.destinationUrl.startsWith("000201") ? "Code Pix BR Code" : "Redirection demandée"}</h4>
+                      {order.destinationUrl.startsWith("000201") ? (
+                        <code className="pix-payload">{order.destinationUrl}</code>
+                      ) : destinationLink ? (
                         <p><a href={destinationLink} target="_blank" rel="noreferrer">{order.destinationUrl}</a></p>
                       ) : (
                         <p>{order.destinationUrl || "—"}</p>
