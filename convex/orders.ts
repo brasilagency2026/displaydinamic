@@ -351,28 +351,83 @@ export const createDemoRedirect = mutation({
       v.literal("tiktok"),
       v.literal("mercadolivre_payment"),
       v.literal("pix"),
+      v.literal("wifi"),
     ),
     destination: v.string(),
+    wifiConfig: v.optional(
+      v.object({
+        ssid: v.string(),
+        security: v.union(v.literal("WPA"), v.literal("WEP"), v.literal("nopass")),
+        password: v.optional(v.string()),
+        hidden: v.boolean(),
+        showPassword: v.boolean(),
+        captivePortalUrl: v.optional(v.string()),
+      }),
+    ),
   },
   handler: async (ctx, args) => {
     assertSecret(args.secret);
-    const destinationUrl = normalizeDemoDestination(
-      args.destinationType,
-      args.destination,
-    );
+    const validatedWifi =
+      args.destinationType === "wifi"
+        ? (() => {
+            if (!args.wifiConfig) throw new Error("Informe os dados da rede Wi-Fi.");
+            return {
+              ...validateAndBuildWifiPayload(args.wifiConfig),
+              showPassword: args.wifiConfig.showPassword,
+            };
+          })()
+        : null;
+    const destinationUrl = validatedWifi
+      ? ""
+      : normalizeDemoDestination(args.destinationType, args.destination);
+
     const existing = await ctx.db
       .query("links")
       .withIndex("by_slug", (q) => q.eq("slug", DEMO_REDIRECT_SLUG))
       .unique();
+    let linkId = existing?._id;
     if (existing) {
       await ctx.db.patch(existing._id, { destinationUrl, active: true });
     } else {
-      await ctx.db.insert("links", {
+      linkId = await ctx.db.insert("links", {
         slug: DEMO_REDIRECT_SLUG,
         destinationUrl,
         active: true,
         scans: 0,
       });
+    }
+
+    const existingWifi = linkId
+      ? await ctx.db
+          .query("wifiConfigs")
+          .withIndex("by_link", (q) => q.eq("linkId", linkId))
+          .unique()
+      : null;
+
+    if (validatedWifi && linkId) {
+      const patch = {
+        ssid: validatedWifi.ssid,
+        security: validatedWifi.security,
+        password: validatedWifi.security === "nopass" ? undefined : validatedWifi.password,
+        hidden: validatedWifi.hidden,
+        showPassword: validatedWifi.showPassword,
+        captivePortalUrl: validatedWifi.captivePortalUrl,
+        enabled: true,
+        updatedAt: Date.now(),
+      };
+      if (existingWifi) {
+        await ctx.db.patch(existingWifi._id, patch);
+      } else {
+        await ctx.db.insert("wifiConfigs", { linkId, ...patch });
+      }
+      return {
+        slug: DEMO_REDIRECT_SLUG,
+        destinationUrl: `/wifi/${DEMO_REDIRECT_SLUG}`,
+      };
+    }
+
+    if (existingWifi) {
+      await ctx.db.delete(existingWifi._id);
     }
     return { slug: DEMO_REDIRECT_SLUG, destinationUrl };
   },

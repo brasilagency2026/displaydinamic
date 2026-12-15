@@ -5,6 +5,8 @@ import PixFields, {
   evaluatePixForm,
   type PixFormValue,
 } from "../components/PixFields";
+import WifiFields, { EMPTY_WIFI_FORM, type WifiFormValue } from "../components/WifiFields";
+import { validateAndBuildWifiPayload } from "../lib/wifi";
 
 const DESTINATION_OPTIONS = [
   { value: "url", label: "Link URL", hint: "Informe o endereço completo do site." },
@@ -15,6 +17,7 @@ const DESTINATION_OPTIONS = [
   { value: "tiktok", label: "ID do TikTok", hint: "Informe o @usuário ou o link do perfil." },
   { value: "mercadolivre_payment", label: "Link de pagamento Mercado Livre", hint: "Cole o link de pagamento Mercado Livre ou Mercado Pago." },
   { value: "pix", label: "Pagamento Pix", hint: "Informe sua chave Pix (telefone, e-mail, CPF, CNPJ ou chave aleatória)." },
+  { value: "wifi", label: "Wi-Fi", hint: "Configure uma rede Wi-Fi para testar o QR Code e a página de conexão." },
 ] as const;
 
 type DestinationType = (typeof DESTINATION_OPTIONS)[number]["value"];
@@ -24,6 +27,7 @@ export default function Demo() {
   const [destinationType, setDestinationType] = useState<DestinationType>("url");
   const [destination, setDestination] = useState("");
   const [pixForm, setPixForm] = useState<PixFormValue>(EMPTY_PIX_FORM);
+  const [wifiForm, setWifiForm] = useState<WifiFormValue>(EMPTY_WIFI_FORM);
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -55,7 +59,22 @@ export default function Demo() {
     setError("");
     setStatus("");
     let nextDestination = destination;
-    if (destinationType === "pix") {
+    let nextWifiConfig = undefined;
+    if (destinationType === "wifi") {
+      const wifiResult = validateAndBuildWifiPayload(wifiForm);
+      if (!wifiResult.ok) {
+        setError(wifiResult.error);
+        return;
+      }
+      nextWifiConfig = {
+        ssid: wifiResult.ssid,
+        security: wifiResult.security,
+        password: wifiResult.security === "nopass" ? undefined : wifiResult.password,
+        hidden: wifiResult.hidden,
+        showPassword: wifiForm.showPassword,
+        captivePortalUrl: wifiResult.captivePortalUrl,
+      };
+    } else if (destinationType === "pix") {
       const pixResult = evaluatePixForm(pixForm);
       if (!pixResult.ok) {
         setError(pixResult.error);
@@ -69,7 +88,11 @@ export default function Demo() {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ destinationType, destination: nextDestination }),
+        body: JSON.stringify({
+          destinationType,
+          destination: nextDestination,
+          ...(nextWifiConfig ? { wifiConfig: nextWifiConfig } : {}),
+        }),
       });
       if (!response.ok) {
         const body = (await response.json()) as { error?: unknown };
@@ -142,7 +165,9 @@ export default function Demo() {
               ))}
             </select>
           </label>
-          {destinationType === "pix" ? (
+          {destinationType === "wifi" ? (
+            <WifiFields value={wifiForm} onChange={setWifiForm} disabled={busy} />
+          ) : destinationType === "pix" ? (
             <PixFields value={pixForm} onChange={setPixForm} disabled={busy} />
           ) : (
             <label>
@@ -179,7 +204,12 @@ export default function Demo() {
             className="btn"
             type="submit"
             disabled={
-              busy || (destinationType === "pix" ? !pixForm.key.trim() : !destination.trim())
+              busy ||
+              (destinationType === "wifi"
+                ? !wifiForm.ssid.trim()
+                : destinationType === "pix"
+                  ? !pixForm.key.trim()
+                  : !destination.trim())
             }
           >
             {busy ? "Atualizando destino…" : "Atualizar destino do QR"}
@@ -198,6 +228,14 @@ export default function Demo() {
             <a href={redirectUrl} target="_blank" rel="noreferrer">{redirectUrl}</a>
           </p>
           {status && <p className="notice">{status}</p>}
+          {destinationType === "wifi" && (
+            <p className="hint">
+              Página de conexão Wi-Fi de demonstração:{" "}
+              <a href="/wifi/displayjaqr" target="_blank" rel="noreferrer">
+                /wifi/displayjaqr
+              </a>
+            </p>
+          )}
           <div className="demo-actions">
             <button className="btn" type="button" onClick={downloadQr} disabled={!qrDataUrl}>
               Baixar QR code PNG
