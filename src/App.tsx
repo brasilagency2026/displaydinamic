@@ -6,6 +6,7 @@ import Admin from "./pages/Admin";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Demo from "./pages/Demo";
+import WifiGuest from "./pages/WifiGuest";
 
 export default function App() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/quem-somos" element={<About />} />
           <Route path="/contato" element={<Contact />} />
           <Route path="/demo" element={<Demo />} />
+          <Route path="/wifi/:slug" element={<WifiGuest />} />
           <Route
             path="*"
             element={

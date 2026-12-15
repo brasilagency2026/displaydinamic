@@ -38,6 +38,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     }
 
+    const wifiQrOrderId = req.query.wifiQrOrderId;
+    if (typeof wifiQrOrderId === "string" && wifiQrOrderId) {
+      const wifiQr = await convexClient().query(api.orders.getWifiQrForAdmin, {
+        secret: serverSecret(),
+        orderId: wifiQrOrderId,
+      });
+      if (!wifiQr) {
+        res.status(404).json({ error: "Configuração Wi-Fi não encontrada." });
+        return;
+      }
+      res.status(200).json(wifiQr);
+      return;
+    }
+
     const cursorValue = req.query.cursor;
     const cursor = typeof cursorValue === "string" && cursorValue ? cursorValue : null;
     const result = await convexClient().query(api.orders.listAdmin, {

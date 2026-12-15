@@ -75,4 +75,17 @@ export default defineSchema({
     active: v.boolean(),
     scans: v.number(),
   }).index("by_slug", ["slug"]),
+
+  // Configurações de Wi-Fi para hóspedes/clientes (credenciais isoladas da listagem pública)
+  wifiConfigs: defineTable({
+    linkId: v.id("links"),
+    ssid: v.string(),
+    security: v.union(v.literal("WPA"), v.literal("WEP"), v.literal("nopass")),
+    password: v.optional(v.string()),
+    hidden: v.boolean(),
+    showPassword: v.boolean(),
+    captivePortalUrl: v.optional(v.string()),
+    enabled: v.boolean(),
+    updatedAt: v.number(),
+  }).index("by_link", ["linkId"]),
 });

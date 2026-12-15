@@ -157,6 +157,23 @@ input[type="color"] { width: 64px; height: 38px; padding: 0; border: 1px solid #
 .pix-preview-info { flex: 1; min-width: 200px; display: grid; gap: 6px; }
 .pix-payload { display: block; font-size: .8rem; overflow-wrap: anywhere; word-break: break-all; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
 .field-error { color: #b02a2a; font-size: .84rem; font-weight: 600; }
+.wifi-password-row { display: flex; gap: 8px; align-items: center; }
+.wifi-password-row input { flex: 1; min-width: 0; }
+.wifi-password-row .btn { flex: 0 0 auto; padding: 10px 14px; }
+.wifi-toggles { display: grid; gap: 8px; }
+.wifi-nfc-box { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+.wifi-guest-wrap { padding-top: 24px; padding-bottom: 40px; }
+.wifi-guest-card { display: grid; gap: 16px; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: #fff; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,.06); }
+.wifi-guest-card h1 { margin: 0; font-size: 1.5rem; }
+.wifi-guest-logo { width: 72px; height: 72px; object-fit: contain; margin: 0 auto; }
+.wifi-guest-brand { margin: 0; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: .85rem; }
+.wifi-guest-qr { display: flex; justify-content: center; }
+.wifi-guest-qr svg { border: 1px solid var(--line); border-radius: 12px; background: #fff; max-width: 100%; height: auto; }
+.wifi-guest-credentials { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--soft); }
+.wifi-ssid { display: block; font-size: 1.15rem; overflow-wrap: anywhere; }
+.wifi-guest-password { display: grid; gap: 8px; justify-items: center; }
+.wifi-guest-instructions { display: grid; gap: 8px; font-size: .92rem; }
+.wifi-guest-instructions p { margin: 0; }
 .files { margin: 0; padding-left: 18px; }
 
 .footer { border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: .9rem; }

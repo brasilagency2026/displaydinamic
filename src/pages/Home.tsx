@@ -21,6 +21,7 @@ const LINK_TYPE_LABELS: Record<string, string> = {
   facebook: "Facebook",
   youtube: "YouTube",
   tiktok: "TikTok",
+  wifi: "Wi-Fi",
 };
 
 function normalizeCategory(value: string) {

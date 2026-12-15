@@ -74,6 +74,39 @@ function normalizeUrl(input: string): string {
   return url.toString();
 }
 
+function escapeWifiValue(value: string): string {
+  return value.replace(/([\\;,:"])/g, "\\$1");
+}
+
+function validateAndBuildWifiPayload(input: {
+  ssid: string;
+  security: "WPA" | "WEP" | "nopass";
+  password?: string;
+  hidden: boolean;
+  captivePortalUrl?: string;
+}) {
+  const ssid = input.ssid.trim();
+  if (!ssid || ssid.length > 32) {
+    throw new Error("Nome da rede Wi-Fi (SSID) inválido");
+  }
+  const password = input.security === "nopass" ? "" : (input.password ?? "");
+  if (input.security !== "nopass" && (!password || password.length > 63)) {
+    throw new Error("Senha do Wi-Fi inválida");
+  }
+  let captivePortalUrl: string | undefined;
+  const rawPortal = input.captivePortalUrl?.trim() ?? "";
+  if (rawPortal) {
+    captivePortalUrl = normalizeUrl(rawPortal);
+  }
+  const hiddenFlag = input.hidden ? "true" : "false";
+  const escapedSsid = escapeWifiValue(ssid);
+  const payload =
+    input.security === "nopass"
+      ? `WIFI:T:nopass;S:${escapedSsid};H:${hiddenFlag};;`
+      : `WIFI:T:${input.security};S:${escapedSsid};P:${escapeWifiValue(password)};H:${hiddenFlag};;`;
+  return { ssid, security: input.security, password, hidden: input.hidden, captivePortalUrl, payload };
+}
+
 function normalizeDestination(input: string, destinationType?: string): string {
   const trimmed = input.trim();
   if (destinationType === "pix" && trimmed.startsWith("000201")) {
@@ -157,6 +190,16 @@ export const create = mutation({
     secondaryColor: v.string(),
     quantity: v.number(),
     destinationUrl: v.string(),
+    wifiConfig: v.optional(
+      v.object({
+        ssid: v.string(),
+        security: v.union(v.literal("WPA"), v.literal("WEP"), v.literal("nopass")),
+        password: v.optional(v.string()),
+        hidden: v.boolean(),
+        showPassword: v.boolean(),
+        captivePortalUrl: v.optional(v.string()),
+      }),
+    ),
     shippingAddress: v.string(),
     logoStorageId: v.optional(v.id("_storage")),
   },
@@ -216,6 +259,17 @@ export const create = mutation({
 
     const totalCents = design.priceCents * quantity;
 
+    const validatedWifi =
+      destinationType === "wifi"
+        ? (() => {
+            if (!args.wifiConfig) throw new Error("Informe os dados da rede Wi-Fi");
+            return {
+              ...validateAndBuildWifiPayload(args.wifiConfig),
+              showPassword: args.wifiConfig.showPassword,
+            };
+          })()
+        : null;
+
     // slug único para o link curto
     let slug = randomString(6);
     while (
@@ -229,10 +283,26 @@ export const create = mutation({
 
     const linkId = await ctx.db.insert("links", {
       slug,
-      destinationUrl: normalizeDestination(args.destinationUrl, destinationType),
+      destinationUrl: validatedWifi
+        ? ""
+        : normalizeDestination(args.destinationUrl, destinationType),
       active: true,
       scans: 0,
     });
+
+    if (validatedWifi) {
+      await ctx.db.insert("wifiConfigs", {
+        linkId,
+        ssid: validatedWifi.ssid,
+        security: validatedWifi.security,
+        password: validatedWifi.security === "nopass" ? undefined : validatedWifi.password,
+        hidden: validatedWifi.hidden,
+        showPassword: validatedWifi.showPassword,
+        captivePortalUrl: validatedWifi.captivePortalUrl,
+        enabled: true,
+        updatedAt: Date.now(),
+      });
+    }
 
     const token = randomString(24);
     const orderId = await ctx.db.insert("orders", {
@@ -317,7 +387,13 @@ export const getByToken = query({
       .withIndex("by_token", (q) => q.eq("token", token))
       .unique();
     if (!order) return null;
-    const link = await ctx.db.get(order.linkId);
+    const [link, wifiConfig] = await Promise.all([
+      ctx.db.get(order.linkId),
+      ctx.db
+        .query("wifiConfigs")
+        .withIndex("by_link", (q) => q.eq("linkId", order.linkId))
+        .unique(),
+    ]);
     const logoUrl = order.logoStorageId
       ? await ctx.storage.getUrl(order.logoStorageId)
       : null;
@@ -338,6 +414,17 @@ export const getByToken = query({
       slug: link?.slug ?? "",
       destinationUrl: link?.destinationUrl ?? "",
       scans: link?.scans ?? 0,
+      wifiConfig: wifiConfig
+        ? {
+            ssid: wifiConfig.ssid,
+            security: wifiConfig.security,
+            password: wifiConfig.password ?? "",
+            hidden: wifiConfig.hidden,
+            showPassword: wifiConfig.showPassword,
+            captivePortalUrl: wifiConfig.captivePortalUrl ?? "",
+            enabled: wifiConfig.enabled,
+          }
+        : null,
     };
   },
 });
@@ -389,6 +476,136 @@ export const updateDestination = mutation({
   },
 });
 
+export const updateWifiConfig = mutation({
+  args: {
+    token: v.string(),
+    ssid: v.string(),
+    security: v.union(v.literal("WPA"), v.literal("WEP"), v.literal("nopass")),
+    password: v.optional(v.string()),
+    hidden: v.boolean(),
+    showPassword: v.boolean(),
+    captivePortalUrl: v.optional(v.string()),
+    enabled: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const order = await ctx.db
+      .query("orders")
+      .withIndex("by_token", (q) => q.eq("token", args.token))
+      .unique();
+    if (!order) throw new Error("Pedido não encontrado");
+    const validated = validateAndBuildWifiPayload(args);
+    const existing = await ctx.db
+      .query("wifiConfigs")
+      .withIndex("by_link", (q) => q.eq("linkId", order.linkId))
+      .unique();
+    const patch = {
+      ssid: validated.ssid,
+      security: validated.security,
+      password: validated.security === "nopass" ? undefined : validated.password,
+      hidden: validated.hidden,
+      showPassword: args.showPassword,
+      captivePortalUrl: validated.captivePortalUrl,
+      enabled: args.enabled,
+      updatedAt: Date.now(),
+    };
+    if (existing) {
+      await ctx.db.patch(existing._id, patch);
+    } else {
+      await ctx.db.insert("wifiConfigs", { linkId: order.linkId, ...patch });
+    }
+    return { ok: true };
+  },
+});
+
+export const rotateWifiSlug = mutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const order = await ctx.db
+      .query("orders")
+      .withIndex("by_token", (q) => q.eq("token", token))
+      .unique();
+    if (!order) throw new Error("Pedido não encontrado");
+    let slug = randomString(6);
+    while (
+      await ctx.db
+        .query("links")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .unique()
+    ) {
+      slug = randomString(6);
+    }
+    await ctx.db.patch(order.linkId, { slug });
+    return { slug };
+  },
+});
+
+export const getPublicWifiBySlug = query({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const link = await ctx.db
+      .query("links")
+      .withIndex("by_slug", (q) => q.eq("slug", slug.toLowerCase()))
+      .unique();
+    if (!link || !link.active) return { status: "unavailable" as const };
+    const [wifiConfig, order] = await Promise.all([
+      ctx.db
+        .query("wifiConfigs")
+        .withIndex("by_link", (q) => q.eq("linkId", link._id))
+        .unique(),
+      ctx.db
+        .query("orders")
+        .withIndex("by_link", (q) => q.eq("linkId", link._id))
+        .first(),
+    ]);
+    if (!wifiConfig || !wifiConfig.enabled) {
+      return { status: "unavailable" as const };
+    }
+    const logoUrl = order?.logoStorageId
+      ? await ctx.storage.getUrl(order.logoStorageId)
+      : null;
+    const { payload } = validateAndBuildWifiPayload({
+      ssid: wifiConfig.ssid,
+      security: wifiConfig.security,
+      password: wifiConfig.password,
+      hidden: wifiConfig.hidden,
+      captivePortalUrl: wifiConfig.captivePortalUrl,
+    });
+    return {
+      status: "active" as const,
+      businessName:
+        order?.businessName && order.businessName !== "Seu Negócio"
+          ? order.businessName
+          : "",
+      logoUrl,
+      ssid: wifiConfig.ssid,
+      security: wifiConfig.security,
+      hidden: wifiConfig.hidden,
+      showPassword: wifiConfig.showPassword,
+      password: wifiConfig.showPassword ? (wifiConfig.password ?? "") : null,
+      captivePortalUrl: wifiConfig.captivePortalUrl ?? null,
+      qrPayload: payload,
+    };
+  },
+});
+
+export const recordWifiScan = mutation({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const link = await ctx.db
+      .query("links")
+      .withIndex("by_slug", (q) => q.eq("slug", slug.toLowerCase()))
+      .unique();
+    if (!link || !link.active) return { counted: false };
+    const wifiConfig = await ctx.db
+      .query("wifiConfigs")
+      .withIndex("by_link", (q) => q.eq("linkId", link._id))
+      .unique();
+    if (!wifiConfig || !wifiConfig.enabled) return { counted: false };
+    await ctx.db.patch(link._id, { scans: link.scans + 1 });
+    return { counted: true };
+  },
+});
+
 // ---- Chamadas do servidor (funções Vercel), protegidas por segredo ----
 
 export const attachPreference = mutation({
@@ -431,11 +648,15 @@ export const listAdmin = query({
 
     const page = await Promise.all(
       result.page.map(async (order) => {
-        const [link, design] = await Promise.all([
+        const [link, design, wifiConfig] = await Promise.all([
           ctx.db.get(order.linkId),
           ctx.db
             .query("designs")
             .withIndex("by_key", (q) => q.eq("key", order.designKey))
+            .unique(),
+          ctx.db
+            .query("wifiConfigs")
+            .withIndex("by_link", (q) => q.eq("linkId", order.linkId))
             .unique(),
         ]);
         const [logoUrl, selectedDesignImageUrl, extraFiles] = await Promise.all([
@@ -476,11 +697,48 @@ export const listAdmin = query({
           qrSlug: link?.slug ?? "",
           destinationUrl: link?.destinationUrl ?? "",
           scans: link?.scans ?? 0,
+          wifiSummary: wifiConfig
+            ? {
+                ssid: wifiConfig.ssid,
+                security: wifiConfig.security,
+                hidden: wifiConfig.hidden,
+                showPassword: wifiConfig.showPassword,
+                enabled: wifiConfig.enabled,
+              }
+            : null,
         };
       }),
     );
 
     return { ...result, page };
+  },
+});
+
+export const getWifiQrForAdmin = query({
+  args: {
+    secret: v.string(),
+    orderId: v.id("orders"),
+  },
+  handler: async (ctx, { secret, orderId }) => {
+    assertSecret(secret);
+    const order = await ctx.db.get(orderId);
+    if (!order) return null;
+    const wifiConfig = await ctx.db
+      .query("wifiConfigs")
+      .withIndex("by_link", (q) => q.eq("linkId", order.linkId))
+      .unique();
+    if (!wifiConfig) return null;
+    const { payload } = validateAndBuildWifiPayload({
+      ssid: wifiConfig.ssid,
+      security: wifiConfig.security,
+      password: wifiConfig.password,
+      hidden: wifiConfig.hidden,
+      captivePortalUrl: wifiConfig.captivePortalUrl,
+    });
+    return {
+      ssid: wifiConfig.ssid,
+      qrPayload: payload,
+    };
   },
 });
 
@@ -505,6 +763,13 @@ export const deleteAdmin = mutation({
 
     await ctx.db.delete(orderId);
     if (otherOrdersForLink.length <= 1) {
+      const wifiConfig = await ctx.db
+        .query("wifiConfigs")
+        .withIndex("by_link", (q) => q.eq("linkId", order.linkId))
+        .unique();
+      if (wifiConfig) {
+        await ctx.db.delete(wifiConfig._id);
+      }
       await ctx.db.delete(order.linkId);
     }
     for (const storageId of storageIds) {
@@ -546,6 +811,13 @@ export const resolveSlug = mutation({
       .unique();
     if (!link || !link.active) return null;
     await ctx.db.patch(link._id, { scans: link.scans + 1 });
+    const wifiConfig = await ctx.db
+      .query("wifiConfigs")
+      .withIndex("by_link", (q) => q.eq("linkId", link._id))
+      .unique();
+    if (wifiConfig) {
+      return `/wifi/${link.slug}`;
+    }
     return link.destinationUrl;
   },
 });

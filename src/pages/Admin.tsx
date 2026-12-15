@@ -12,6 +12,7 @@ const TEMPLATES = [
   { value: "minimal", label: "Minimaliste" },
   { value: "evento", label: "Événement" },
   { value: "tag-nfc", label: "Tag NFC" },
+  { value: "hotel-wifi", label: "Hotel Wi-Fi (Preto & Dourado)" },
 ];
 const LINK_TYPES = [
   { value: "url", label: "Link URL" },
@@ -23,6 +24,7 @@ const LINK_TYPES = [
   { value: "facebook", label: "Facebook" },
   { value: "youtube", label: "YouTube" },
   { value: "tiktok", label: "TikTok" },
+  { value: "wifi", label: "Wi-Fi" },
 ] as const;
 type LinkType = (typeof LINK_TYPES)[number]["value"];
 
@@ -86,6 +88,13 @@ type AdminOrder = {
   qrSlug: string;
   destinationUrl: string;
   scans: number;
+  wifiSummary?: {
+    ssid: string;
+    security: "WPA" | "WEP" | "nopass";
+    hidden: boolean;
+    showPassword: boolean;
+    enabled: boolean;
+  } | null;
 };
 
 type OrderPage = {
@@ -467,12 +476,25 @@ export default function Admin() {
       return;
     }
 
-    const qrUrl = order.destinationUrl;
     setDownloadingQrId(order.id);
     setDashboardError("");
     try {
-      const dataUrl = await QRCode.toDataURL(qrUrl, {
-        errorCorrectionLevel: "H",
+      let qrValue = order.destinationUrl;
+      if (order.wifiSummary) {
+        const wifiResponse = await fetch(
+          `/api/admin-orders?wifiQrOrderId=${encodeURIComponent(order.id)}`,
+          { credentials: "same-origin" },
+        );
+        if (wifiResponse.status === 401) {
+          setAuthenticated(false);
+          return;
+        }
+        if (!wifiResponse.ok) throw new Error(await responseError(wifiResponse));
+        const { qrPayload } = (await wifiResponse.json()) as { qrPayload: string };
+        qrValue = qrPayload;
+      }
+      const dataUrl = await QRCode.toDataURL(qrValue, {
+        errorCorrectionLevel: order.wifiSummary ? "M" : "H",
         width: 1200,
         margin: 4,
       });
@@ -1056,7 +1078,37 @@ export default function Admin() {
                     </div>
                     <div>
                       <h4>QR code et redirection</h4>
-                      {qrUrl ? (
+                      {order.wifiSummary ? (
+                        <div>
+                          <p>
+                            <strong>Wi-Fi (SSID) :</strong> {order.wifiSummary.ssid} (
+                            {order.wifiSummary.security}
+                            {order.wifiSummary.hidden ? ", masqué" : ""})
+                          </p>
+                          <p className="hint">
+                            Statut : {order.wifiSummary.enabled ? "Activé" : "Désactivé"} · Mot de
+                            passe visible : {order.wifiSummary.showPassword ? "Oui" : "Non"}
+                          </p>
+                          {qrUrl && (
+                            <p className="hint">
+                              Page Wi-Fi NFC :{" "}
+                              <a href={`/wifi/${order.qrSlug}`} target="_blank" rel="noreferrer">
+                                /wifi/{order.qrSlug}
+                              </a>
+                            </p>
+                          )}
+                          <div className="admin-qr-downloads">
+                            <button
+                              className="btn secondary"
+                              type="button"
+                              disabled={downloadingQrId !== null}
+                              onClick={() => void downloadOrderQr(order)}
+                            >
+                              {downloadingQrId === order.id ? "Génération…" : "Télécharger QR Wi-Fi PNG"}
+                            </button>
+                          </div>
+                        </div>
+                      ) : qrUrl ? (
                         <>
                           <div className="admin-order-qr">
                             <svg

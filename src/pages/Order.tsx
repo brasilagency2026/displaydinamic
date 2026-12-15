@@ -9,9 +9,15 @@ import PixFields, {
   pixInitialValueFromPayload,
   type PixFormValue,
 } from "../components/PixFields";
+import WifiFields, { EMPTY_WIFI_FORM, type WifiFormValue } from "../components/WifiFields";
 import { brl, qrUrlFor, STATUS_LABEL } from "../lib/format";
 import { isPixPayload } from "../lib/pix";
 import { EXTRA_ACCEPT, EXTRA_TYPES, IMAGE_ACCEPT, LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
+import {
+  isWebNfcSupported,
+  validateAndBuildWifiPayload,
+  writeWifiUrlToNfcTag,
+} from "../lib/wifi";
 
 export default function Order() {
   const { token = "" } = useParams();
@@ -20,9 +26,16 @@ export default function Order() {
   const setLogo = useMutation(api.orders.setLogo);
   const addExtraFile = useMutation(api.orders.addExtraFile);
   const updateDestination = useMutation(api.orders.updateDestination);
+  const updateWifiConfig = useMutation(api.orders.updateWifiConfig);
+  const rotateWifiSlug = useMutation(api.orders.rotateWifiSlug);
 
   const [destination, setDestination] = useState<string | null>(null);
   const [pixForm, setPixForm] = useState<PixFormValue | null>(null);
+  const [wifiForm, setWifiForm] = useState<WifiFormValue | null>(null);
+  const [wifiEnabled, setWifiEnabled] = useState<boolean | null>(null);
+  const [nfcStatus, setNfcStatus] = useState<string | null>(null);
+  const [nfcError, setNfcError] = useState<string | null>(null);
+  const [nfcBusy, setNfcBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -39,8 +52,33 @@ export default function Order() {
 
   const qrUrl = qrUrlFor(order.slug);
   const currentDestination = destination ?? order.destinationUrl;
+  const isWifiOrder = order.destinationType === "wifi" || Boolean(order.wifiConfig);
+  const activeWifiForm: WifiFormValue =
+    wifiForm ??
+    (order.wifiConfig
+      ? {
+          ssid: order.wifiConfig.ssid,
+          security: order.wifiConfig.security,
+          password: order.wifiConfig.password,
+          hidden: order.wifiConfig.hidden,
+          showPassword: order.wifiConfig.showPassword,
+          captivePortalUrl: order.wifiConfig.captivePortalUrl,
+        }
+      : EMPTY_WIFI_FORM);
+  const activeWifiEnabled = wifiEnabled ?? order.wifiConfig?.enabled ?? true;
+  const activeWifiResult = isWifiOrder
+    ? validateAndBuildWifiPayload(activeWifiForm)
+    : null;
+  const effectiveQrValue = isWifiOrder
+    ? activeWifiResult?.ok
+      ? activeWifiResult.payload
+      : qrUrl
+    : currentDestination;
+  const wifiGuestUrl = `${window.location.origin}/wifi/${order.slug}`;
+  const webNfcAvailable = isWebNfcSupported();
   const isPixDestination =
-    order.destinationType === "pix" || isPixPayload(currentDestination);
+    !isWifiOrder &&
+    (order.destinationType === "pix" || isPixPayload(currentDestination));
   const activePixForm =
     pixForm ??
     pixInitialValueFromPayload(order.destinationUrl, {
@@ -107,8 +145,8 @@ export default function Order() {
 
   async function downloadQr() {
     try {
-      const dataUrl = await QRCode.toDataURL(currentDestination, {
-        errorCorrectionLevel: isPixDestination ? "M" : "H",
+      const dataUrl = await QRCode.toDataURL(effectiveQrValue, {
+        errorCorrectionLevel: isPixDestination || isWifiOrder ? "M" : "H",
         width: 1200,
         margin: 4,
       });
@@ -126,6 +164,50 @@ export default function Order() {
     }
   }
 
+  function downloadQrSvg() {
+    const svgEl = document.getElementById("qr-download");
+    if (!svgEl) return;
+    const cloned = svgEl.cloneNode(true) as SVGSVGElement;
+    cloned.setAttribute("width", "1200");
+    cloned.setAttribute("height", "1200");
+    const blob = new Blob([new XMLSerializer().serializeToString(cloned)], {
+      type: "image/svg+xml;charset=utf-8",
+    });
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = `qr-${order!.slug}.svg`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+
+  async function copyWifiNfcUrl() {
+    try {
+      await navigator.clipboard.writeText(wifiGuestUrl);
+      setNfcError(null);
+      setNfcStatus("URL da página Wi-Fi copiada.");
+    } catch {
+      setNfcStatus(null);
+      setNfcError("Não foi possível copiar automaticamente. Copie o link exibido.");
+    }
+  }
+
+  async function programWifiNfc() {
+    setNfcBusy(true);
+    setNfcError(null);
+    setNfcStatus(null);
+    try {
+      await writeWifiUrlToNfcTag(wifiGuestUrl);
+      setNfcStatus("Etiqueta NFC programada com sucesso.");
+    } catch (err) {
+      setNfcError(
+        err instanceof Error ? err.message : "Não foi possível programar a etiqueta NFC.",
+      );
+    } finally {
+      setNfcBusy(false);
+    }
+  }
+
   return (
     <section className="container customize">
       <div className="customize-preview">
@@ -133,12 +215,16 @@ export default function Order() {
           <DisplayPreview
             designKey={order.designTemplate ?? order.designKey}
             businessName={order.businessName}
-            tagline={order.tagline}
+            tagline={
+              isWifiOrder && activeWifiResult?.ok
+                ? activeWifiResult.ssid
+                : order.tagline
+            }
             callToAction={order.callToAction}
             primaryColor={order.primaryColor}
             secondaryColor={order.secondaryColor}
             logoUrl={order.logoUrl}
-            qrUrl={currentDestination}
+            qrUrl={effectiveQrValue}
             withNfc={order.withNfc}
           />
         </div>
@@ -177,7 +263,116 @@ export default function Order() {
           <p>
             Acessos pela tag NFC e links de acompanhamento: <strong>{order.scans}</strong>
           </p>
-          {isPixDestination ? (
+          {isWifiOrder ? (
+            <>
+              <WifiFields
+                value={activeWifiForm}
+                onChange={setWifiForm}
+                disabled={busy}
+              />
+              <label className="admin-checkbox">
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={activeWifiEnabled}
+                  onChange={(event) => setWifiEnabled(event.target.checked)}
+                />
+                <span>Ativar página pública do hóspede e QR Code Wi-Fi</span>
+              </label>
+              <div className="qr-actions">
+                <button
+                  className="btn secondary"
+                  type="button"
+                  disabled={busy || !activeWifiResult?.ok}
+                  onClick={() => {
+                    if (!activeWifiResult?.ok) return;
+                    void run(async () => {
+                      await updateWifiConfig({
+                        token,
+                        ssid: activeWifiResult.ssid,
+                        security: activeWifiResult.security,
+                        password:
+                          activeWifiResult.security === "nopass"
+                            ? undefined
+                            : activeWifiResult.password,
+                        hidden: activeWifiResult.hidden,
+                        showPassword: activeWifiForm.showPassword,
+                        captivePortalUrl: activeWifiResult.captivePortalUrl,
+                        enabled: activeWifiEnabled,
+                      });
+                      setWifiForm(null);
+                      setWifiEnabled(null);
+                    }, "Configurações de Wi-Fi salvas.");
+                  }}
+                >
+                  Salvar Wi-Fi
+                </button>
+                <a
+                  className="btn secondary"
+                  href={`/wifi/${order.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir página do hóspede
+                </a>
+              </div>
+              <div className="wifi-nfc-box">
+                <strong>Programação da etiqueta NFC</strong>
+                <p className="hint">
+                  URL pública do hóspede (sem senha na URL):{" "}
+                  <code>{wifiGuestUrl}</code>
+                </p>
+                <div className="qr-actions">
+                  <button
+                    className="btn secondary"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void copyWifiNfcUrl()}
+                  >
+                    Copiar URL NFC
+                  </button>
+                  {webNfcAvailable && (
+                    <button
+                      className="btn secondary"
+                      type="button"
+                      disabled={busy || nfcBusy}
+                      onClick={() => void programWifiNfc()}
+                    >
+                      {nfcBusy ? "Aproxime a etiqueta NFC…" : "Programar NFC"}
+                    </button>
+                  )}
+                  <button
+                    className="btn secondary"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          "Gerar um novo link NFC? O link anterior será revogado imediatamente.",
+                        )
+                      ) {
+                        return;
+                      }
+                      void run(async () => {
+                        await rotateWifiSlug({ token });
+                        setNfcStatus("Novo link NFC gerado. Atualize suas etiquetas NFC.");
+                      }, "Link público atualizado.");
+                    }}
+                  >
+                    Revogar e gerar novo link
+                  </button>
+                </div>
+                {!webNfcAvailable && (
+                  <p className="hint">
+                    Gravação direta Web NFC indisponível neste navegador. Copie a URL acima
+                    e grave-a como registro URI (NDEF) em um app de gravação NFC compatível.
+                  </p>
+                )}
+                {nfcStatus && <p className="notice">{nfcStatus}</p>}
+                {nfcError && <p className="error">{nfcError}</p>}
+              </div>
+            </>
+          ) : isPixDestination ? (
             <>
               <PixFields
                 value={activePixForm}
@@ -238,20 +433,30 @@ export default function Order() {
           <div className="qr-box">
             <svg id="qr-download" viewBox="0 0 43 43" xmlns="http://www.w3.org/2000/svg" width={160} height={160}>
               <rect width={43} height={43} fill="#ffffff" />
-              <QrSvg value={currentDestination} x={5} y={5} size={33} color="#000000" />
+              <QrSvg value={effectiveQrValue} x={5} y={5} size={33} color="#000000" />
             </svg>
             <div>
               <p className="hint">
-                {isPixPayload(currentDestination)
-                  ? "Pix copia e cola codificado no QR code:"
-                  : "Endereço codificado no QR code:"}
+                {isWifiOrder
+                  ? "QR Code Wi-Fi (a conexão automática depende da compatibilidade do aparelho):"
+                  : isPixPayload(currentDestination)
+                    ? "Pix copia e cola codificado no QR code:"
+                    : "Endereço codificado no QR code:"}
               </p>
-              <code className="pix-payload">{currentDestination}</code>
+              {!isWifiOrder && <code className="pix-payload">{currentDestination}</code>}
               <p className="qr-actions">
                 <button className="btn secondary" type="button" onClick={downloadQr}>
                   Baixar QR code (PNG)
                 </button>
-                {isPixPayload(currentDestination) && (
+                <button className="btn secondary" type="button" onClick={downloadQrSvg}>
+                  Baixar QR code (SVG)
+                </button>
+                {isWifiOrder && (
+                  <button className="btn secondary" type="button" onClick={() => window.print()}>
+                    Imprimir
+                  </button>
+                )}
+                {!isWifiOrder && isPixPayload(currentDestination) && (
                   <button className="btn secondary" type="button" onClick={() => void copyPixCode()}>
                     Copiar código Pix
                   </button>

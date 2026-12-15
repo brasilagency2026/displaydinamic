@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 
-const TEMPLATES = ["classico", "faixa", "foodtruck", "minimal", "evento", "tag-nfc"];
+const TEMPLATES = ["classico", "faixa", "foodtruck", "minimal", "evento", "tag-nfc", "hotel-wifi"];
 const MAX_IMAGE_ALT_LENGTH = 200;
 
 function normalizeAltTexts(

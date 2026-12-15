@@ -5,6 +5,8 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import DisplayPreview from "../components/DisplayPreview";
 import PixFields, { EMPTY_PIX_FORM, evaluatePixForm, type PixFormValue } from "../components/PixFields";
+import WifiFields, { EMPTY_WIFI_FORM, type WifiFormValue } from "../components/WifiFields";
+import { validateAndBuildWifiPayload } from "../lib/wifi";
 import { brl } from "../lib/format";
 import {
   EXTRA_ACCEPT,
@@ -53,7 +55,8 @@ type DestinationType =
   | "instagram"
   | "facebook"
   | "youtube"
-  | "tiktok";
+  | "tiktok"
+  | "wifi";
 type BusinessCategory = { _id: string; name: string; linkTypes: DestinationType[] };
 
 const DESTINATION_TYPES: { value: DestinationType; label: string }[] = [
@@ -66,6 +69,7 @@ const DESTINATION_TYPES: { value: DestinationType; label: string }[] = [
   { value: "facebook", label: "Facebook" },
   { value: "youtube", label: "YouTube" },
   { value: "tiktok", label: "TikTok" },
+  { value: "wifi", label: "Wi-Fi" },
 ];
 
 function isDestinationType(value: string): value is DestinationType {
@@ -118,9 +122,12 @@ function createDestinationUrl(type: DestinationType, value: string): string {
     }
     return `https://wa.me/${digits}`;
   }
+  if (type === "wifi") {
+    throw new Error("Informe os dados da rede Wi-Fi.");
+  }
 
   const socialDomains: Record<
-    Exclude<DestinationType, "url" | "payment_link" | "pix" | "google_review" | "whatsapp">,
+    Exclude<DestinationType, "url" | "payment_link" | "pix" | "google_review" | "whatsapp" | "wifi">,
     string[]
   > = {
     instagram: ["instagram.com", "www.instagram.com"],
@@ -193,6 +200,7 @@ export default function Customize() {
   const [destinationType, setDestinationType] = useState<DestinationType | "">("");
   const [destinationUrl, setDestinationUrl] = useState("");
   const [pixForm, setPixForm] = useState<PixFormValue>(EMPTY_PIX_FORM);
+  const [wifiForm, setWifiForm] = useState<WifiFormValue>(EMPTY_WIFI_FORM);
   const [quantity, setQuantity] = useState(1);
   const [customerName, setCustomerName] = useState("");
   const [customerDocumentType, setCustomerDocumentType] = useState<"CPF" | "CNPJ">("CPF");
@@ -307,8 +315,33 @@ export default function Customize() {
       setError("Selecione o tipo de comércio e o tipo de link.");
       return;
     }
-    let normalizedDestinationUrl: string;
-    if (destinationType === "pix") {
+    let normalizedDestinationUrl = "";
+    let validatedWifiConfig:
+      | {
+          ssid: string;
+          security: "WPA" | "WEP" | "nopass";
+          password?: string;
+          hidden: boolean;
+          showPassword: boolean;
+          captivePortalUrl?: string;
+        }
+      | undefined;
+
+    if (destinationType === "wifi") {
+      const wifiResult = validateAndBuildWifiPayload(wifiForm);
+      if (!wifiResult.ok) {
+        setError(wifiResult.error);
+        return;
+      }
+      validatedWifiConfig = {
+        ssid: wifiResult.ssid,
+        security: wifiResult.security,
+        password: wifiResult.security === "nopass" ? undefined : wifiResult.password,
+        hidden: wifiResult.hidden,
+        showPassword: wifiForm.showPassword,
+        captivePortalUrl: wifiResult.captivePortalUrl,
+      };
+    } else if (destinationType === "pix") {
       const pixResult = evaluatePixForm(pixForm, {
         name: isCustomizable ? businessName : undefined,
         city,
@@ -369,6 +402,7 @@ export default function Customize() {
         logoStorageId: isCustomizable ? logoStorageId : undefined,
         quantity,
         destinationUrl: normalizedDestinationUrl,
+        wifiConfig: validatedWifiConfig,
         shippingAddress,
       });
 
@@ -590,6 +624,7 @@ export default function Customize() {
                 setDestinationType(category?.linkTypes[0] ?? "");
                 setDestinationUrl("");
                 setPixForm(EMPTY_PIX_FORM);
+                setWifiForm(EMPTY_WIFI_FORM);
               }}
             >
               <option value="">Selecione uma categoria</option>
@@ -614,6 +649,7 @@ export default function Customize() {
                 setDestinationType(event.target.value);
                 setDestinationUrl("");
                 setPixForm(EMPTY_PIX_FORM);
+                setWifiForm(EMPTY_WIFI_FORM);
               }}
             >
               <option value="">Selecione um tipo de link</option>
@@ -622,7 +658,9 @@ export default function Customize() {
               ))}
             </select>
           </label>
-          {destinationType === "pix" ? (
+          {destinationType === "wifi" ? (
+            <WifiFields value={wifiForm} onChange={setWifiForm} />
+          ) : destinationType === "pix" ? (
             <PixFields
               value={pixForm}
               onChange={setPixForm}

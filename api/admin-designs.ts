@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { api, convexClient, serverSecret } from "./_convex.js";
 import { isSameOrigin, noStore, requireAdmin } from "./_admin.js";
 
-const TEMPLATES = new Set(["classico", "faixa", "foodtruck", "minimal", "evento", "tag-nfc"]);
+const TEMPLATES = new Set(["classico", "faixa", "foodtruck", "minimal", "evento", "tag-nfc", "hotel-wifi"]);
 const LINK_TYPES = new Set([
   "url",
   "payment_link",
@@ -13,6 +13,7 @@ const LINK_TYPES = new Set([
   "facebook",
   "youtube",
   "tiktok",
+  "wifi",
 ]);
 
 type DesignInput = {

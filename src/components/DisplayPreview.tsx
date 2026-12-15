@@ -154,11 +154,72 @@ export default function DisplayPreview(props: PreviewProps) {
   const taglineLines = wrapText(tagline, 30, 2);
   const ctaLines = wrapText(callToAction || "Escaneie e peça", 22, 2);
 
-  const badge = designKey === "minimal" ? { x: 262, y: 384 } : { x: 264, y: 40 };
+  const badge =
+    designKey === "minimal" || designKey === "hotel-wifi"
+      ? { x: 262, y: 384 }
+      : { x: 264, y: 40 };
 
   let body: JSX.Element;
 
   switch (designKey) {
+    case "hotel-wifi":
+      body = (
+        <>
+          <rect width={300} height={420} fill="#111111" />
+          <rect x={10} y={10} width={280} height={400} rx={14} fill="none" stroke="#d4af37" strokeWidth={2.5} />
+          <Logo url={logoUrl} x={125} y={24} size={46} />
+          <Lines
+            lines={[name.toUpperCase().slice(0, 24)]}
+            x={150}
+            y={logoUrl ? 88 : 50}
+            size={13}
+            weight={700}
+            fill="#d4af37"
+            spacing={2}
+          />
+          <Lines
+            lines={["CONECTE-SE AO WI-FI"]}
+            x={150}
+            y={logoUrl ? 114 : 80}
+            size={17}
+            weight={800}
+            fill="#ffffff"
+          />
+          <rect x={62} y={132} width={176} height={176} rx={12} fill="#ffffff" stroke="#d4af37" strokeWidth={2} />
+          <QrSvg value={qrUrl} x={74} y={144} size={152} color="#111111" />
+          {tagline && (
+            <Lines
+              lines={[`Rede: ${tagline}`.slice(0, 32)]}
+              x={150}
+              y={328}
+              size={11}
+              weight={600}
+              fill="#f3e5ab"
+            />
+          )}
+          <g transform="translate(96 344)">
+            <NfcIcon x={0} y={4} color="#d4af37" scale={0.75} />
+            <Lines
+              lines={["APROXIME SEU CELULAR"]}
+              x={22}
+              y={17}
+              size={11}
+              weight={700}
+              fill="#d4af37"
+              anchor="start"
+            />
+          </g>
+          <Lines
+            lines={["A conexão automática depende da compatibilidade"]}
+            x={150}
+            y={394}
+            size={8.5}
+            fill="#9e9e9e"
+          />
+        </>
+      );
+      break;
+
     case "faixa":
       body = (
         <>

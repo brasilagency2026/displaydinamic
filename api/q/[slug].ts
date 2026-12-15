@@ -63,6 +63,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     })) as string | null;
 
     if (destination) {
+      if (destination.startsWith("/wifi/")) {
+        res.redirect(302, destination);
+        return;
+      }
       if (destination.startsWith("000201")) {
         const info = parsePixFields(destination);
         const amountLabel = info.amount ? formatPixAmount(info.amount) : "";
