@@ -7,6 +7,8 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Demo from "./pages/Demo";
 import WifiGuest from "./pages/WifiGuest";
+import LinkPageBuilder from "./pages/LinkPageBuilder";
+import LinkPagePublic from "./pages/LinkPagePublic";
 
 export default function App() {
   return (
@@ -18,6 +20,7 @@ export default function App() {
         <nav>
           <a href="/#como-funciona">Como funciona</a>
           <a href="/#modelos">Modelos</a>
+          <Link to="/cartao">Cartão Digital</Link>
           <Link to="/quem-somos">Quem somos</Link>
           <Link to="/contato">Contato</Link>
         </nav>
@@ -27,6 +30,9 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/personalizar/:key" element={<Customize />} />
           <Route path="/pedido/:token" element={<Order />} />
+          <Route path="/cartao" element={<LinkPageBuilder />} />
+          <Route path="/cartao/editar/:editToken" element={<LinkPageBuilder />} />
+          <Route path="/p/:slug" element={<LinkPagePublic />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/quem-somos" element={<About />} />
           <Route path="/contato" element={<Contact />} />

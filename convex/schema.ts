@@ -88,4 +88,28 @@ export default defineSchema({
     enabled: v.boolean(),
     updatedAt: v.number(),
   }).index("by_link", ["linkId"]),
+
+  // Páginas públicas de links / cartão digital com QR Code
+  linkPages: defineTable({
+    slug: v.string(),
+    editToken: v.string(),
+    businessName: v.string(),
+    logoStorageId: v.optional(v.id("_storage")),
+    links: v.object({
+      site: v.optional(v.string()),
+      whatsapp: v.optional(v.string()),
+      instagram: v.optional(v.string()),
+      facebook: v.optional(v.string()),
+      tiktok: v.optional(v.string()),
+      googleReview: v.optional(v.string()),
+      pix: v.optional(v.string()),
+      email: v.optional(v.string()),
+      youtube: v.optional(v.string()),
+    }),
+    views: v.number(),
+    active: v.boolean(),
+    updatedAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_edit_token", ["editToken"]),
 });

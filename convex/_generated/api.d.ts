@@ -10,6 +10,7 @@
 
 import type * as categories from "../categories.js";
 import type * as designs from "../designs.js";
+import type * as linkPages from "../linkPages.js";
 import type * as orders from "../orders.js";
 
 import type {
@@ -21,6 +22,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   categories: typeof categories;
   designs: typeof designs;
+  linkPages: typeof linkPages;
   orders: typeof orders;
 }>;
 

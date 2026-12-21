@@ -174,6 +174,39 @@ input[type="color"] { width: 64px; height: 38px; padding: 0; border: 1px solid #
 .wifi-guest-password { display: grid; gap: 8px; justify-items: center; }
 .wifi-guest-instructions { display: grid; gap: 8px; font-size: .92rem; }
 .wifi-guest-instructions p { margin: 0; }
+
+.link-public-wrap { padding-top: 24px; padding-bottom: 48px; }
+.link-preview-sticky { max-width: 380px; display: grid; gap: 10px; }
+.link-builder-logo-row { display: flex; align-items: center; gap: 12px; }
+.link-builder-logo-row img { width: 64px; height: 64px; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 4px; }
+.link-builder-label { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.social-badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; padding: 4px; }
+.social-badge svg { width: 100%; height: 100%; }
+
+.link-card { display: grid; gap: 18px; padding: 26px 22px; border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: 0 14px 36px rgba(0,0,0,.07); text-align: center; }
+.link-card-header { display: grid; gap: 10px; justify-items: center; }
+.link-card-logo { width: 88px; height: 88px; object-fit: contain; border-radius: 16px; border: 1px solid var(--line); background: #fff; padding: 6px; }
+.link-card-header h1 { margin: 0; font-size: 1.45rem; overflow-wrap: anywhere; }
+.link-card-buttons { display: grid; gap: 10px; }
+
+.social-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 13px 16px; border-radius: 12px; border: 1px solid transparent; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform .12s ease, filter .12s ease; }
+.social-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.social-btn-icon { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; }
+.social-btn-icon svg { width: 100%; height: 100%; }
+
+.social-btn-site { background: #1e293b; color: #ffffff; }
+.social-btn-whatsapp { background: #1fa855; color: #ffffff; }
+.social-btn-instagram { background: linear-gradient(135deg, #f58529 0%, #dd2a7b 52%, #8134af 100%); color: #ffffff; }
+.social-btn-facebook { background: #1877f2; color: #ffffff; }
+.social-btn-tiktok { background: #010101; color: #ffffff; border-color: #25f4ee; box-shadow: inset 2px 0 0 #25f4ee, inset -2px 0 0 #fe2c55; }
+.social-btn-google { background: #ffffff; color: #1f1f1f; border-color: #dadce0; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.social-btn-pix { background: linear-gradient(135deg, #00bdae 0%, #00897b 100%); color: #ffffff; }
+.social-btn-email { background: #d93025; color: #ffffff; }
+.social-btn-youtube { background: #ff0000; color: #ffffff; }
+
+.link-card-pix-box { display: grid; gap: 10px; justify-items: center; padding: 14px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
+.link-card-pix-qr svg { display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+
 .files { margin: 0; padding-left: 18px; }
 
 .footer { border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: .9rem; }
