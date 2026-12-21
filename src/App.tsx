@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useMatch } from "react-router-dom";
 import Home from "./pages/Home";
 import Customize from "./pages/Customize";
 import Order from "./pages/Order";
@@ -11,20 +11,24 @@ import LinkPageBuilder from "./pages/LinkPageBuilder";
 import LinkPagePublic from "./pages/LinkPagePublic";
 
 export default function App() {
+  const isPublicLinkPage = Boolean(useMatch("/p/:slug"));
+
   return (
     <div className="app">
-      <header className="header">
-        <Link to="/" className="brand">
-          Display<span>Já</span>
-        </Link>
-        <nav>
-          <a href="/#como-funciona">Como funciona</a>
-          <a href="/#modelos">Modelos</a>
-          <Link to="/cartao">Cartão Digital</Link>
-          <Link to="/quem-somos">Quem somos</Link>
-          <Link to="/contato">Contato</Link>
-        </nav>
-      </header>
+      {!isPublicLinkPage && (
+        <header className="header">
+          <Link to="/" className="brand">
+            Display<span>Já</span>
+          </Link>
+          <nav>
+            <a href="/#como-funciona">Como funciona</a>
+            <a href="/#modelos">Modelos</a>
+            <Link to="/cartao">Cartão Digital</Link>
+            <Link to="/quem-somos">Quem somos</Link>
+            <Link to="/contato">Contato</Link>
+          </nav>
+        </header>
+      )}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
