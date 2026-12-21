@@ -146,7 +146,10 @@ function normalizeSocialHandleOrUrl(
     return url.toString();
   }
 
-  const handle = value.replace(/^@/, "");
+  const handle = value.replace(/^@/, "").replace(/^\/+/, "");
+  if (platform === "facebook" && /^share\/[A-Za-z0-9._-]+\/?$/i.test(handle)) {
+    return `https://www.facebook.com/${handle}`;
+  }
   if (!config.pattern.test(handle)) {
     throw new Error(`${config.label}: informe um @usuário válido ou o link completo.`);
   }

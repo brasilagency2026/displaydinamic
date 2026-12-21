@@ -157,7 +157,7 @@ function createDestinationUrl(type: DestinationType, value: string): string {
     return url.toString();
   }
 
-  const username = input.replace(/^@/, "");
+  const username = input.replace(/^@/, "").replace(/^\/+/, "");
   if (type === "instagram") {
     if (!/^[A-Za-z0-9._]{1,30}$/.test(username) || username.startsWith(".") || username.endsWith(".")) {
       throw new Error("Saisissez un nom d’utilisateur Instagram valide ou un lien de profil.");
@@ -165,6 +165,9 @@ function createDestinationUrl(type: DestinationType, value: string): string {
     return `https://www.instagram.com/${username}/`;
   }
   if (type === "facebook") {
+    if (/^share\/[A-Za-z0-9._-]+\/?$/i.test(username)) {
+      return `https://www.facebook.com/${username}`;
+    }
     if (!/^[A-Za-z0-9.]{3,50}$/.test(username)) {
       throw new Error("Saisissez le nom de la page Facebook ou son lien.");
     }

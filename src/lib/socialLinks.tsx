@@ -184,7 +184,10 @@ export function formatChannelHref(key: SocialChannelKey, rawValue: string): stri
   }
   if (key === "facebook") {
     if (/^https?:\/\//i.test(value)) return value;
-    return `https://www.facebook.com/${value.replace(/^@/, "")}`;
+    if (/^(www\.)?(facebook\.com|m\.facebook\.com|fb\.com)\//i.test(value)) {
+      return `https://${value}`;
+    }
+    return `https://www.facebook.com/${value.replace(/^@/, "").replace(/^\/+/, "")}`;
   }
   if (key === "tiktok") {
     if (/^https?:\/\//i.test(value)) return value;

@@ -135,16 +135,19 @@ function normalizeDemoDestination(type: string, input: string): string {
       type === "instagram"
         ? { hosts: ["instagram.com", "www.instagram.com"], base: "https://www.instagram.com/", pattern: /^[A-Za-z0-9._]{1,30}$/ }
         : type === "facebook"
-          ? { hosts: ["facebook.com", "www.facebook.com", "m.facebook.com"], base: "https://www.facebook.com/", pattern: /^[A-Za-z0-9.]{1,100}$/ }
+          ? { hosts: ["facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com"], base: "https://www.facebook.com/", pattern: /^[A-Za-z0-9.]{1,100}$/ }
           : { hosts: ["tiktok.com", "www.tiktok.com"], base: "https://www.tiktok.com/@", pattern: /^[A-Za-z0-9._]{2,24}$/ };
-    if (/^https?:\/\//i.test(value)) {
+    if (/^https?:\/\//i.test(value) || /^(www\.)?(instagram\.com|facebook\.com|fb\.com|m\.facebook\.com|tiktok\.com)(\/|$|\?)/i.test(value)) {
       const url = new URL(normalizeUrl(value));
       if (!platform.hosts.includes(url.hostname.toLowerCase())) {
         throw new Error("Le lien ne correspond pas au réseau social sélectionné.");
       }
       return url.toString();
     }
-    const identifier = value.replace(/^@/, "");
+    const identifier = value.replace(/^@/, "").replace(/^\/+/, "");
+    if (type === "facebook" && /^share\/[A-Za-z0-9._-]+\/?$/i.test(identifier)) {
+      return `https://www.facebook.com/${identifier}`;
+    }
     if (!platform.pattern.test(identifier)) throw new Error("Identifiant de profil invalide.");
     return `${platform.base}${identifier}`;
   }
