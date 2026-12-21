@@ -55,13 +55,15 @@ export default function App() {
           />
         </Routes>
       </main>
-      <footer className="footer">
-        <p>
-          DisplayJá — displays com QR code e NFC para o seu negócio.{" "}
-          <Link to="/quem-somos">Quem somos</Link> ·{" "}
-          <Link to="/contato">Contato</Link>
-        </p>
-      </footer>
+      {!isPublicLinkPage && (
+        <footer className="footer">
+          <p>
+            DisplayJá — displays com QR code e NFC para o seu negócio.{" "}
+            <Link to="/quem-somos">Quem somos</Link> ·{" "}
+            <Link to="/contato">Contato</Link>
+          </p>
+        </footer>
+      )}
     </div>
   );
 }
