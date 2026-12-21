@@ -123,9 +123,16 @@ function normalizeDemoDestination(type: string, input: string): string {
   if (!value || value.length > 2000) throw new Error("Destino inválido");
 
   if (type === "whatsapp") {
-    const digits = value.replace(/\D/g, "");
-    if (digits.length < 8 || digits.length > 15) {
-      throw new Error("Informe o número do WhatsApp com DDI e DDD.");
+    const rawDigits = value.replace(/\D/g, "");
+    const digits = value.startsWith("+")
+      ? rawDigits
+      : rawDigits.startsWith("0") && (rawDigits.length === 11 || rawDigits.length === 12)
+        ? `55${rawDigits.slice(1)}`
+        : rawDigits.length === 10 || rawDigits.length === 11
+          ? `55${rawDigits}`
+          : rawDigits;
+    if (digits.length < 10 || digits.length > 15) {
+      throw new Error("Informe o número do WhatsApp com DDD (ex.: (11) 99999-9999).");
     }
     return `https://wa.me/${digits}`;
   }

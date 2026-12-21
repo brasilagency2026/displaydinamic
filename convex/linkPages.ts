@@ -80,24 +80,35 @@ function normalizeHttpUrl(input: string, label: string): string {
   return url.toString();
 }
 
+function normalizeWhatsappDigits(raw: string, hasPlus: boolean): string {
+  const digits = raw.replace(/\D/g, "");
+  if (hasPlus) return digits;
+  if (digits.startsWith("0") && (digits.length === 11 || digits.length === 12)) {
+    return `55${digits.slice(1)}`;
+  }
+  if (digits.length === 10 || digits.length === 11) {
+    return `55${digits}`;
+  }
+  return digits;
+}
+
 function normalizeWhatsapp(input: string): string {
   const value = input.trim();
   if (/^(https?:\/\/)?(www\.)?(wa\.me|api\.whatsapp\.com|whatsapp\.com)\//i.test(value)) {
     const url = new URL(normalizeHttpUrl(value, "WhatsApp"));
     const host = url.hostname.toLowerCase();
-    const digits = (
-      host.endsWith("wa.me")
-        ? url.pathname.replace(/^\/+|\/+$/g, "")
-        : url.searchParams.get("phone") ?? ""
-    ).replace(/\D/g, "");
-    if (digits.length < 8 || digits.length > 15) {
-      throw new Error("WhatsApp: confira o número com DDI e DDD.");
+    const rawPhone = host.endsWith("wa.me")
+      ? url.pathname.replace(/^\/+|\/+$/g, "")
+      : url.searchParams.get("phone") ?? "";
+    const digits = normalizeWhatsappDigits(rawPhone, rawPhone.trim().startsWith("+"));
+    if (digits.length < 10 || digits.length > 15) {
+      throw new Error("WhatsApp: confira o número com DDD (ex.: (11) 99999-9999).");
     }
     return `https://wa.me/${digits}`;
   }
-  const digits = value.replace(/\D/g, "");
-  if (digits.length < 8 || digits.length > 15) {
-    throw new Error("WhatsApp: informe o número com DDI e DDD (ex.: +55 11 99999-9999).");
+  const digits = normalizeWhatsappDigits(value, value.startsWith("+"));
+  if (digits.length < 10 || digits.length > 15) {
+    throw new Error("WhatsApp: informe o número com DDD (ex.: (11) 99999-9999).");
   }
   return `https://wa.me/${digits}`;
 }

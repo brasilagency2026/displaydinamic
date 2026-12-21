@@ -41,7 +41,7 @@ export const SOCIAL_CHANNELS: SocialChannelMeta[] = [
     key: "whatsapp",
     label: "WhatsApp",
     buttonLabel: "Chamar no WhatsApp",
-    placeholder: "+55 11 99999-9999",
+    placeholder: "(11) 99999-9999 ou +55 11 99999-9999",
     className: "social-btn-whatsapp",
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -175,7 +175,14 @@ export function formatChannelHref(key: SocialChannelKey, rawValue: string): stri
   }
   if (key === "whatsapp") {
     if (/^https?:\/\//i.test(value)) return value;
-    const digits = value.replace(/\D/g, "");
+    const rawDigits = value.replace(/\D/g, "");
+    const digits = value.startsWith("+")
+      ? rawDigits
+      : rawDigits.startsWith("0") && (rawDigits.length === 11 || rawDigits.length === 12)
+        ? `55${rawDigits.slice(1)}`
+        : rawDigits.length === 10 || rawDigits.length === 11
+          ? `55${rawDigits}`
+          : rawDigits;
     return `https://wa.me/${digits}`;
   }
   if (key === "instagram") {

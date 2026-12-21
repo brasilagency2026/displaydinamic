@@ -123,9 +123,17 @@ function createDestinationUrl(type: DestinationType, value: string): string {
       throw new Error("Informe o número do WhatsApp com DDI e DDD, ou um link wa.me.");
     }
 
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 8 || digits.length > 15) {
-      throw new Error("Confira o número do WhatsApp e inclua o código do país.");
+    const rawDigits = phone.replace(/\D/g, "");
+    const hasPlus = phone.trim().startsWith("+") || input.startsWith("+");
+    const digits = hasPlus
+      ? rawDigits
+      : rawDigits.startsWith("0") && (rawDigits.length === 11 || rawDigits.length === 12)
+        ? `55${rawDigits.slice(1)}`
+        : rawDigits.length === 10 || rawDigits.length === 11
+          ? `55${rawDigits}`
+          : rawDigits;
+    if (digits.length < 10 || digits.length > 15) {
+      throw new Error("Confira o número do WhatsApp com DDD (ex.: (11) 99999-9999).");
     }
     return `https://wa.me/${digits}`;
   }
