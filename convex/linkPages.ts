@@ -121,7 +121,14 @@ function normalizeSocialHandleOrUrl(
   const config = {
     instagram: {
       label: "Instagram",
-      hosts: ["instagram.com", "www.instagram.com"],
+      hosts: [
+        "instagram.com",
+        "www.instagram.com",
+        "m.instagram.com",
+        "instagr.am",
+        "www.instagr.am",
+        "ig.me",
+      ],
       pattern: /^[A-Za-z0-9._]{1,30}$/,
       toUrl: (id: string) => `https://www.instagram.com/${id}/`,
     },

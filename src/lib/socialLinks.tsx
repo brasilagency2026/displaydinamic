@@ -187,7 +187,10 @@ export function formatChannelHref(key: SocialChannelKey, rawValue: string): stri
   }
   if (key === "instagram") {
     if (/^https?:\/\//i.test(value)) return value;
-    return `https://www.instagram.com/${value.replace(/^@/, "")}/`;
+    if (/^(www\.|m\.)?(instagram\.com|instagr\.am|ig\.me)\//i.test(value)) {
+      return `https://${value}`;
+    }
+    return `https://www.instagram.com/${value.replace(/^@/, "").replace(/^\/+/, "")}/`;
   }
   if (key === "facebook") {
     if (/^https?:\/\//i.test(value)) return value;

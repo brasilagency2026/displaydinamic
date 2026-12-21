@@ -140,11 +140,25 @@ function normalizeDemoDestination(type: string, input: string): string {
   if (type === "instagram" || type === "facebook" || type === "tiktok") {
     const platform =
       type === "instagram"
-        ? { hosts: ["instagram.com", "www.instagram.com"], base: "https://www.instagram.com/", pattern: /^[A-Za-z0-9._]{1,30}$/ }
+        ? {
+            hosts: [
+              "instagram.com",
+              "www.instagram.com",
+              "m.instagram.com",
+              "instagr.am",
+              "www.instagr.am",
+              "ig.me",
+            ],
+            base: "https://www.instagram.com/",
+            pattern: /^[A-Za-z0-9._]{1,30}$/,
+          }
         : type === "facebook"
           ? { hosts: ["facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com"], base: "https://www.facebook.com/", pattern: /^[A-Za-z0-9.]{1,100}$/ }
           : { hosts: ["tiktok.com", "www.tiktok.com"], base: "https://www.tiktok.com/@", pattern: /^[A-Za-z0-9._]{2,24}$/ };
-    if (/^https?:\/\//i.test(value) || /^(www\.)?(instagram\.com|facebook\.com|fb\.com|m\.facebook\.com|tiktok\.com)(\/|$|\?)/i.test(value)) {
+    if (
+      /^https?:\/\//i.test(value) ||
+      /^(www\.|m\.)?(instagram\.com|instagr\.am|ig\.me|facebook\.com|fb\.com|tiktok\.com)(\/|$|\?)/i.test(value)
+    ) {
       const url = new URL(normalizeUrl(value));
       if (!platform.hosts.includes(url.hostname.toLowerCase())) {
         throw new Error("Le lien ne correspond pas au réseau social sélectionné.");

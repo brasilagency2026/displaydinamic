@@ -148,14 +148,21 @@ function createDestinationUrl(type: DestinationType, value: string): string {
     Exclude<DestinationType, "url" | "payment_link" | "pix" | "google_review" | "whatsapp" | "wifi" | "cartao_digital">,
     string[]
   > = {
-    instagram: ["instagram.com", "www.instagram.com"],
+    instagram: [
+      "instagram.com",
+      "www.instagram.com",
+      "m.instagram.com",
+      "instagr.am",
+      "www.instagr.am",
+      "ig.me",
+    ],
     facebook: ["facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com"],
     youtube: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be"],
     tiktok: ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com"],
   };
   const looksLikeUrl =
     /^https?:\/\//i.test(input) ||
-    /^(www\.)?(instagram\.com|facebook\.com|fb\.com|youtube\.com|youtu\.be|tiktok\.com|vm\.tiktok\.com)(\/|$|\?)/i.test(input);
+    /^(www\.|m\.)?(instagram\.com|instagr\.am|ig\.me|facebook\.com|fb\.com|youtube\.com|youtu\.be|tiktok\.com|vm\.tiktok\.com)(\/|$|\?)/i.test(input);
 
   if (looksLikeUrl) {
     const url = parseDestinationUrl(input);
