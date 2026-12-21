@@ -176,6 +176,7 @@ input[type="color"] { width: 64px; height: 38px; padding: 0; border: 1px solid #
 .wifi-guest-instructions p { margin: 0; }
 
 .link-public-wrap { padding-top: 24px; padding-bottom: 48px; }
+.cartao-inline-preview { display: grid; gap: 10px; margin-top: 6px; }
 .link-preview-sticky { max-width: 380px; display: grid; gap: 10px; }
 .link-builder-logo-row { display: flex; align-items: center; gap: 12px; }
 .link-builder-logo-row img { width: 64px; height: 64px; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 4px; }

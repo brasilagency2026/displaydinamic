@@ -4,6 +4,11 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import DisplayPreview from "../components/DisplayPreview";
+import CartaoDigitalFields, {
+  EMPTY_CARTAO_FORM,
+  validateCartaoForm,
+  type CartaoDigitalFormValue,
+} from "../components/CartaoDigitalFields";
 import PixFields, { EMPTY_PIX_FORM, evaluatePixForm, type PixFormValue } from "../components/PixFields";
 import WifiFields, { EMPTY_WIFI_FORM, type WifiFormValue } from "../components/WifiFields";
 import { validateAndBuildWifiPayload } from "../lib/wifi";
@@ -56,7 +61,8 @@ type DestinationType =
   | "facebook"
   | "youtube"
   | "tiktok"
-  | "wifi";
+  | "wifi"
+  | "cartao_digital";
 type BusinessCategory = { _id: string; name: string; linkTypes: DestinationType[] };
 
 const DESTINATION_TYPES: { value: DestinationType; label: string }[] = [
@@ -70,6 +76,7 @@ const DESTINATION_TYPES: { value: DestinationType; label: string }[] = [
   { value: "youtube", label: "YouTube" },
   { value: "tiktok", label: "TikTok" },
   { value: "wifi", label: "Wi-Fi" },
+  { value: "cartao_digital", label: "Cartão digital" },
 ];
 
 function isDestinationType(value: string): value is DestinationType {
@@ -125,9 +132,12 @@ function createDestinationUrl(type: DestinationType, value: string): string {
   if (type === "wifi") {
     throw new Error("Informe os dados da rede Wi-Fi.");
   }
+  if (type === "cartao_digital") {
+    throw new Error("Informe os dados do Cartão Digital.");
+  }
 
   const socialDomains: Record<
-    Exclude<DestinationType, "url" | "payment_link" | "pix" | "google_review" | "whatsapp" | "wifi">,
+    Exclude<DestinationType, "url" | "payment_link" | "pix" | "google_review" | "whatsapp" | "wifi" | "cartao_digital">,
     string[]
   > = {
     instagram: ["instagram.com", "www.instagram.com"],
@@ -187,6 +197,7 @@ export default function Customize() {
   const ensureCustomizado = useMutation(api.designs.ensureCustomizado);
   const ensuredCustomizadoRef = useRef(false);
   const createOrder = useMutation(api.orders.create);
+  const createLinkPage = useMutation(api.linkPages.create);
   const generateUploadUrl = useMutation(api.orders.generateUploadUrl);
 
   const design = designs?.find((d) => d.key === key);
@@ -201,6 +212,7 @@ export default function Customize() {
   const [destinationUrl, setDestinationUrl] = useState("");
   const [pixForm, setPixForm] = useState<PixFormValue>(EMPTY_PIX_FORM);
   const [wifiForm, setWifiForm] = useState<WifiFormValue>(EMPTY_WIFI_FORM);
+  const [cartaoForm, setCartaoForm] = useState<CartaoDigitalFormValue>(EMPTY_CARTAO_FORM);
   const [quantity, setQuantity] = useState(1);
   const [customerName, setCustomerName] = useState("");
   const [customerDocumentType, setCustomerDocumentType] = useState<"CPF" | "CNPJ">("CPF");
@@ -326,8 +338,15 @@ export default function Customize() {
           captivePortalUrl?: string;
         }
       | undefined;
+    let validatedCartao: ReturnType<typeof validateCartaoForm> | null = null;
 
-    if (destinationType === "wifi") {
+    if (destinationType === "cartao_digital") {
+      validatedCartao = validateCartaoForm(cartaoForm);
+      if (!validatedCartao.ok) {
+        setError(validatedCartao.error);
+        return;
+      }
+    } else if (destinationType === "wifi") {
       const wifiResult = validateAndBuildWifiPayload(wifiForm);
       if (!wifiResult.ok) {
         setError(wifiResult.error);
@@ -371,6 +390,24 @@ export default function Customize() {
         }
       }
 
+      let cartaoSlug: string | undefined;
+      let cartaoEditToken: string | undefined;
+      if (destinationType === "cartao_digital" && validatedCartao?.ok) {
+        let cartaoLogoId: Id<"_storage"> | undefined;
+        if (cartaoForm.logoFile) {
+          const uploadUrl = await generateUploadUrl();
+          cartaoLogoId = await uploadFile(uploadUrl, cartaoForm.logoFile);
+        }
+        const createdCartao = await createLinkPage({
+          businessName: validatedCartao.businessName,
+          logoStorageId: cartaoLogoId,
+          links: validatedCartao.links,
+        });
+        cartaoSlug = createdCartao.slug;
+        cartaoEditToken = createdCartao.editToken;
+        normalizedDestinationUrl = `${window.location.origin}/p/${createdCartao.slug}`;
+      }
+
       const shippingAddress = [
         `${street.trim()}, ${streetNumber.trim()}`,
         addressComplement.trim(),
@@ -388,9 +425,15 @@ export default function Customize() {
         customerDocument,
         email,
         phone: phone || undefined,
-        businessName: isCustomizable ? businessName : "Seu Negócio",
+        businessName: isCustomizable
+          ? businessName
+          : validatedCartao?.ok
+            ? validatedCartao.businessName
+            : "Seu Negócio",
         businessCategory: selectedBusinessCategory.name,
         destinationType,
+        cartaoSlug,
+        cartaoEditToken,
         personalizationNotes: isCustomizable ? personalizationNotes : undefined,
         tagline: "",
         callToAction: "Escaneie e peça",
@@ -625,6 +668,7 @@ export default function Customize() {
                 setDestinationUrl("");
                 setPixForm(EMPTY_PIX_FORM);
                 setWifiForm(EMPTY_WIFI_FORM);
+                setCartaoForm(EMPTY_CARTAO_FORM);
               }}
             >
               <option value="">Selecione uma categoria</option>
@@ -650,6 +694,11 @@ export default function Customize() {
                 setDestinationUrl("");
                 setPixForm(EMPTY_PIX_FORM);
                 setWifiForm(EMPTY_WIFI_FORM);
+                setCartaoForm(
+                  event.target.value === "cartao_digital" && isCustomizable && businessName
+                    ? { ...EMPTY_CARTAO_FORM, businessName }
+                    : EMPTY_CARTAO_FORM,
+                );
               }}
             >
               <option value="">Selecione um tipo de link</option>
@@ -658,7 +707,15 @@ export default function Customize() {
               ))}
             </select>
           </label>
-          {destinationType === "wifi" ? (
+          {destinationType === "cartao_digital" ? (
+            <CartaoDigitalFields
+              value={cartaoForm}
+              onChange={setCartaoForm}
+              onError={setError}
+              disabled={submitting}
+              showInlinePreview
+            />
+          ) : destinationType === "wifi" ? (
             <WifiFields value={wifiForm} onChange={setWifiForm} />
           ) : destinationType === "pix" ? (
             <PixFields

@@ -263,6 +263,27 @@ export default function Order() {
           <p>
             Acessos pela tag NFC e links de acompanhamento: <strong>{order.scans}</strong>
           </p>
+          {order.cartaoSlug && order.cartaoEditToken && (
+            <div className="wifi-nfc-box">
+              <strong>Cartão Digital vinculado</strong>
+              <div className="qr-actions">
+                <a
+                  className="btn secondary"
+                  href={`/p/${order.cartaoSlug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir Cartão Digital
+                </a>
+                <Link
+                  className="btn secondary"
+                  to={`/cartao/editar/${order.cartaoEditToken}`}
+                >
+                  Editar meu Cartão Digital
+                </Link>
+              </div>
+            </div>
+          )}
           {isWifiOrder ? (
             <>
               <WifiFields

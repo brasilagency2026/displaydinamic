@@ -12,6 +12,7 @@ const LINK_TYPES = new Set([
   "youtube",
   "tiktok",
   "wifi",
+  "cartao_digital",
 ]);
 const DEFAULT_CATEGORIES = [
   "Restaurante",
@@ -143,6 +144,23 @@ export const enableWifiType = mutation({
       if (!category.linkTypes.includes("wifi")) {
         await ctx.db.patch(category._id, {
           linkTypes: [...category.linkTypes, "wifi"],
+        });
+        updated++;
+      }
+    }
+    return { updated };
+  },
+});
+
+export const enableCartaoDigitalType = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const categories = await ctx.db.query("businessCategories").collect();
+    let updated = 0;
+    for (const category of categories) {
+      if (!category.linkTypes.includes("cartao_digital")) {
+        await ctx.db.patch(category._id, {
+          linkTypes: [...category.linkTypes, "cartao_digital"],
         });
         updated++;
       }

@@ -4,16 +4,16 @@ import { useMutation, useQuery } from "convex/react";
 import QRCode from "qrcode";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import CartaoDigitalFields, {
+  buildCartaoPreviewLinks,
+  EMPTY_CARTAO_FORM,
+  validateCartaoForm,
+  type CartaoDigitalFormValue,
+} from "../components/CartaoDigitalFields";
 import { QrSvg } from "../components/DisplayPreview";
 import LinkPageCard from "../components/LinkPageCard";
-import PixFields, {
-  EMPTY_PIX_FORM,
-  evaluatePixForm,
-  pixInitialValueFromPayload,
-  type PixFormValue,
-} from "../components/PixFields";
-import { SOCIAL_CHANNELS, type LinkPageLinks, type SocialChannelKey } from "../lib/socialLinks";
-import { IMAGE_ACCEPT, LOGO_TYPES, uploadFile, validateFile } from "../lib/upload";
+import { EMPTY_PIX_FORM, pixInitialValueFromPayload } from "../components/PixFields";
+import { uploadFile } from "../lib/upload";
 
 export default function LinkPageBuilder() {
   const { editToken = "" } = useParams();
@@ -28,13 +28,7 @@ export default function LinkPageBuilder() {
   const updateLinkPage = useMutation(api.linkPages.updateByEditToken);
   const generateUploadUrl = useMutation(api.orders.generateUploadUrl);
 
-  const [businessName, setBusinessName] = useState("");
-  const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const [clearLogo, setClearLogo] = useState(false);
-  const [links, setLinks] = useState<LinkPageLinks>({});
-  const [pixEnabled, setPixEnabled] = useState(false);
-  const [pixForm, setPixForm] = useState<PixFormValue>(EMPTY_PIX_FORM);
+  const [form, setForm] = useState<CartaoDigitalFormValue>(EMPTY_CARTAO_FORM);
   const [hydratedToken, setHydratedToken] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,132 +36,63 @@ export default function LinkPageBuilder() {
   const [savedResult, setSavedResult] = useState<{ slug: string; editToken: string } | null>(null);
 
   useEffect(() => {
-    if (!logoPreview || !logoPreview.startsWith("blob:")) return;
-    return () => URL.revokeObjectURL(logoPreview);
-  }, [logoPreview]);
-
-  useEffect(() => {
     if (!existingPage || hydratedToken === existingPage.editToken) return;
     setHydratedToken(existingPage.editToken);
-    setBusinessName(existingPage.businessName);
-    setLogoPreview(existingPage.logoUrl ?? null);
-    setClearLogo(false);
-    setLinks(existingPage.links ?? {});
-    if (existingPage.links?.pix) {
-      setPixEnabled(true);
-      setPixForm(
-        pixInitialValueFromPayload(existingPage.links.pix, {
-          name: existingPage.businessName,
-        }),
-      );
-    } else {
-      setPixEnabled(false);
-      setPixForm(EMPTY_PIX_FORM);
-    }
+    setForm({
+      businessName: existingPage.businessName,
+      logoFile: null,
+      logoPreview: existingPage.logoUrl ?? null,
+      clearLogo: false,
+      links: existingPage.links ?? {},
+      pixEnabled: Boolean(existingPage.links?.pix),
+      pixForm: existingPage.links?.pix
+        ? pixInitialValueFromPayload(existingPage.links.pix, {
+            name: existingPage.businessName,
+          })
+        : EMPTY_PIX_FORM,
+    });
     setSavedResult({ slug: existingPage.slug, editToken: existingPage.editToken });
   }, [existingPage, hydratedToken]);
 
-  const pixEvaluation = useMemo(() => {
-    if (!pixEnabled) return null;
-    return evaluatePixForm(pixForm, { name: businessName });
-  }, [pixEnabled, pixForm, businessName]);
-
-  const previewLinks: LinkPageLinks = useMemo(() => {
-    const next: LinkPageLinks = { ...links };
-    if (pixEnabled) {
-      if (pixEvaluation?.ok) next.pix = pixEvaluation.payload;
-      else delete next.pix;
-    } else {
-      delete next.pix;
-    }
-    return next;
-  }, [links, pixEnabled, pixEvaluation]);
-
-  function onLogoChange(file: File | undefined) {
-    setError(null);
-    if (!file) return;
-    const problem = validateFile(file, LOGO_TYPES, 5);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    setLogoFile(file);
-    setLogoPreview(URL.createObjectURL(file));
-    setClearLogo(false);
-  }
-
-  function removeLogo() {
-    setLogoFile(null);
-    setLogoPreview(null);
-    setClearLogo(true);
-  }
-
-  function updateChannel(key: SocialChannelKey, value: string) {
-    setLinks((current) => ({ ...current, [key]: value }));
-  }
+  const previewLinks = useMemo(() => buildCartaoPreviewLinks(form), [form]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setStatus(null);
 
-    if (!businessName.trim()) {
-      setError("Informe o nome da empresa.");
-      return;
-    }
-
-    let pixValue: string | undefined;
-    if (pixEnabled) {
-      if (!pixEvaluation?.ok) {
-        setError(pixEvaluation?.error ?? "Confira os dados do Pagamento Pix.");
-        return;
-      }
-      pixValue = pixEvaluation.payload;
-    }
-
-    const payloadLinks: LinkPageLinks = {
-      site: links.site?.trim() || undefined,
-      whatsapp: links.whatsapp?.trim() || undefined,
-      instagram: links.instagram?.trim() || undefined,
-      facebook: links.facebook?.trim() || undefined,
-      tiktok: links.tiktok?.trim() || undefined,
-      googleReview: links.googleReview?.trim() || undefined,
-      pix: pixValue,
-      email: links.email?.trim() || undefined,
-      youtube: links.youtube?.trim() || undefined,
-    };
-
-    if (!Object.values(payloadLinks).some(Boolean)) {
-      setError("Preencha pelo menos um canal de comunicação.");
+    const validation = validateCartaoForm(form);
+    if (!validation.ok) {
+      setError(validation.error);
       return;
     }
 
     setSaving(true);
     try {
       let uploadedLogoId: Id<"_storage"> | undefined;
-      if (logoFile) {
+      if (form.logoFile) {
         const uploadUrl = await generateUploadUrl();
-        uploadedLogoId = await uploadFile(uploadUrl, logoFile);
+        uploadedLogoId = await uploadFile(uploadUrl, form.logoFile);
       }
 
       if (isEditing && existingPage) {
         const result = await updateLinkPage({
           editToken: existingPage.editToken,
-          businessName: businessName.trim(),
+          businessName: validation.businessName,
           logoStorageId: uploadedLogoId,
-          clearLogo: clearLogo && !uploadedLogoId ? true : undefined,
-          links: payloadLinks,
+          clearLogo: form.clearLogo && !uploadedLogoId ? true : undefined,
+          links: validation.links,
         });
-        setLogoFile(null);
+        setForm((current) => ({ ...current, logoFile: null }));
         setSavedResult({ slug: result.slug, editToken: existingPage.editToken });
         setStatus("Página atualizada com sucesso.");
       } else {
         const created = await createLinkPage({
-          businessName: businessName.trim(),
+          businessName: validation.businessName,
           logoStorageId: uploadedLogoId,
-          links: payloadLinks,
+          links: validation.links,
         });
-        setLogoFile(null);
+        setForm((current) => ({ ...current, logoFile: null }));
         setSavedResult(created);
         setStatus("Página criada! Seu QR Code já está pronto.");
         navigate(`/cartao/editar/${created.editToken}`, { replace: true });
@@ -267,81 +192,13 @@ export default function LinkPageBuilder() {
         </p>
 
         <fieldset>
-          <legend>Cabeçalho da página</legend>
-          <label>
-            Nome da empresa
-            <input
-              required
-              type="text"
-              maxLength={60}
-              value={businessName}
-              onChange={(event) => setBusinessName(event.target.value)}
-              placeholder="Ex.: Café da Praça"
-            />
-          </label>
-          <label>
-            Logo da empresa (opcional — PNG, JPG, WEBP, AVIF ou SVG, até 5 MB)
-            <input
-              type="file"
-              accept={IMAGE_ACCEPT}
-              onChange={(event) => onLogoChange(event.target.files?.[0])}
-            />
-          </label>
-          {logoPreview && (
-            <div className="link-builder-logo-row">
-              <img src={logoPreview} alt="Prévia do logo" />
-              <button
-                type="button"
-                className="btn secondary"
-                onClick={removeLogo}
-              >
-                Remover logo
-              </button>
-            </div>
-          )}
-        </fieldset>
-
-        <fieldset>
-          <legend>Canais de comunicação</legend>
-          {SOCIAL_CHANNELS.filter((channel) => channel.key !== "pix").map((channel) => (
-            <label key={channel.key}>
-              <span className="link-builder-label">
-                <span className={`social-badge ${channel.className}`}>{channel.icon}</span>
-                {channel.label}
-              </span>
-              <input
-                type="text"
-                inputMode={
-                  channel.key === "whatsapp"
-                    ? "tel"
-                    : channel.key === "email"
-                      ? "email"
-                      : "text"
-                }
-                value={links[channel.key] ?? ""}
-                onChange={(event) => updateChannel(channel.key, event.target.value)}
-                placeholder={channel.placeholder}
-              />
-            </label>
-          ))}
-
-          <label className="admin-checkbox">
-            <input
-              type="checkbox"
-              checked={pixEnabled}
-              onChange={(event) => setPixEnabled(event.target.checked)}
-            />
-            <span>Adicionar Pagamento Pix</span>
-          </label>
-
-          {pixEnabled && (
-            <PixFields
-              value={pixForm}
-              onChange={setPixForm}
-              fallbackName={businessName}
-              disabled={saving}
-            />
-          )}
+          <legend>Dados do Cartão Digital</legend>
+          <CartaoDigitalFields
+            value={form}
+            onChange={setForm}
+            onError={setError}
+            disabled={saving}
+          />
         </fieldset>
 
         {error && <p className="error">{error}</p>}
@@ -427,8 +284,8 @@ export default function LinkPageBuilder() {
         <div className="sticky link-preview-sticky">
           <p className="hint">Prévia em tempo real</p>
           <LinkPageCard
-            businessName={businessName}
-            logoUrl={logoPreview}
+            businessName={form.businessName}
+            logoUrl={form.logoPreview}
             links={previewLinks}
             previewMode
           />

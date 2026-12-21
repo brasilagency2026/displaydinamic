@@ -25,6 +25,7 @@ const LINK_TYPES = [
   { value: "youtube", label: "YouTube" },
   { value: "tiktok", label: "TikTok" },
   { value: "wifi", label: "Wi-Fi" },
+  { value: "cartao_digital", label: "Cartão digital" },
 ] as const;
 type LinkType = (typeof LINK_TYPES)[number]["value"];
 

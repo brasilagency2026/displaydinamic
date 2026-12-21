@@ -13,6 +13,7 @@ const LINK_TYPES = new Set([
   "youtube",
   "tiktok",
   "wifi",
+  "cartao_digital",
 ]);
 
 type CategoryInput = {

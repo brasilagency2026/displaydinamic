@@ -43,6 +43,8 @@ export default defineSchema({
     businessName: v.string(),
     businessCategory: v.optional(v.string()),
     destinationType: v.optional(v.string()),
+    cartaoSlug: v.optional(v.string()),
+    cartaoEditToken: v.optional(v.string()),
     personalizationNotes: v.optional(v.string()),
     tagline: v.string(),
     callToAction: v.string(),
