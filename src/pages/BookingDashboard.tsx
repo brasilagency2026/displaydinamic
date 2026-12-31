@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/clerk-react";
+import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from "@clerk/clerk-react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -769,11 +769,18 @@ export default function BookingDashboard() {
                 Entre com sua conta Clerk para configurar seus horários disponíveis, serviços e
                 confirmar agendamentos pelo WhatsApp.
               </p>
-              <SignInButton mode="modal">
-                <button type="button" className="btn">
-                  Entrar como prestador
-                </button>
-              </SignInButton>
+              <div className="demo-actions">
+                <SignInButton mode="modal">
+                  <button type="button" className="btn">
+                    Entrar como prestador
+                  </button>
+                </SignInButton>
+                <SignUpButton mode="modal">
+                  <button type="button" className="btn secondary">
+                    Criar conta grátis
+                  </button>
+                </SignUpButton>
+              </div>
             </div>
           </SignedOut>
           <SignedIn>
