@@ -75,6 +75,7 @@ export function validateCartaoForm(
     pix: pixValue,
     email: value.links.email?.trim() || undefined,
     youtube: value.links.youtube?.trim() || undefined,
+    agendamento: value.links.agendamento?.trim() || undefined,
   };
 
   if (!Object.values(links).some(Boolean)) {

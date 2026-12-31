@@ -107,6 +107,7 @@ export default defineSchema({
       pix: v.optional(v.string()),
       email: v.optional(v.string()),
       youtube: v.optional(v.string()),
+      agendamento: v.optional(v.string()),
     }),
     views: v.number(),
     active: v.boolean(),

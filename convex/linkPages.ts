@@ -11,6 +11,7 @@ const linksValidator = v.object({
   pix: v.optional(v.string()),
   email: v.optional(v.string()),
   youtube: v.optional(v.string()),
+  agendamento: v.optional(v.string()),
 });
 
 function randomString(length: number): string {
@@ -182,6 +183,28 @@ function normalizeEmail(input: string): string {
   return email;
 }
 
+function normalizeAgendamento(input: string): string {
+  const value = input.trim();
+  if (/^https?:\/\//i.test(value)) {
+    return normalizeHttpUrl(value, "Agendamento");
+  }
+  if (/^\/agendar\/[a-z0-9-]+$/i.test(value)) {
+    return value.toLowerCase();
+  }
+  if (/^(www\.)?displayja\.com\.br\//i.test(value)) {
+    return normalizeHttpUrl(value, "Agendamento");
+  }
+  const slug = value
+    .toLowerCase()
+    .replace(/^@/, "")
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (slug.length < 3 || slug.length > 50) {
+    throw new Error("Agendamento: informe o link completo ou o slug da sua agenda (mín. 3 caracteres).");
+  }
+  return `/agendar/${slug}`;
+}
+
 function normalizeLinks(raw: {
   site?: string;
   whatsapp?: string;
@@ -192,6 +215,7 @@ function normalizeLinks(raw: {
   pix?: string;
   email?: string;
   youtube?: string;
+  agendamento?: string;
 }) {
   const site = raw.site?.trim() ? normalizeHttpUrl(raw.site, "Site") : undefined;
   const whatsapp = raw.whatsapp?.trim() ? normalizeWhatsapp(raw.whatsapp) : undefined;
@@ -220,6 +244,9 @@ function normalizeLinks(raw: {
   const youtube = raw.youtube?.trim()
     ? normalizeSocialHandleOrUrl(raw.youtube, "youtube")
     : undefined;
+  const agendamento = raw.agendamento?.trim()
+    ? normalizeAgendamento(raw.agendamento)
+    : undefined;
 
   const cleaned = {
     ...(site ? { site } : {}),
@@ -231,6 +258,7 @@ function normalizeLinks(raw: {
     ...(pix ? { pix } : {}),
     ...(email ? { email } : {}),
     ...(youtube ? { youtube } : {}),
+    ...(agendamento ? { agendamento } : {}),
   };
 
   if (Object.keys(cleaned).length === 0) {

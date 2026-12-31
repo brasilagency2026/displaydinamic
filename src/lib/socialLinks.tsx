@@ -9,7 +9,8 @@ export type SocialChannelKey =
   | "googleReview"
   | "pix"
   | "email"
-  | "youtube";
+  | "youtube"
+  | "agendamento";
 
 export type LinkPageLinks = Partial<Record<SocialChannelKey, string>>;
 
@@ -166,6 +167,19 @@ export const SOCIAL_CHANNELS: SocialChannelMeta[] = [
       </svg>
     ),
   },
+  {
+    key: "agendamento",
+    label: "Agendamento",
+    buttonLabel: "Agendar Horário",
+    placeholder: "Slug da sua agenda (ex.: barbearia-do-joao) ou link completo",
+    className: "social-btn-agendamento",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.9" />
+        <path d="M8 2.5v3M16 2.5v3M3 9.5h18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      </svg>
+    ),
+  },
 ];
 
 export function formatChannelHref(key: SocialChannelKey, rawValue: string): string {
@@ -206,6 +220,11 @@ export function formatChannelHref(key: SocialChannelKey, rawValue: string): stri
   if (key === "youtube") {
     if (/^https?:\/\//i.test(value)) return value;
     return `https://www.youtube.com/@${value.replace(/^@/, "")}`;
+  }
+  if (key === "agendamento") {
+    if (/^https?:\/\//i.test(value) || value.startsWith("/")) return value;
+    if (/^(www\.)?displayja\.com\.br\//i.test(value)) return `https://${value}`;
+    return `/agendar/${value.replace(/^@/, "").replace(/^\/+/, "")}`;
   }
   return /^https?:\/\//i.test(value) ? value : `https://${value}`;
 }

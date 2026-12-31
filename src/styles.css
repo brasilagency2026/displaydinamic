@@ -204,6 +204,7 @@ input[type="color"] { width: 64px; height: 38px; padding: 0; border: 1px solid #
 .social-btn-pix { background: linear-gradient(135deg, #00bdae 0%, #00897b 100%); color: #ffffff; }
 .social-btn-email { background: #d93025; color: #ffffff; }
 .social-btn-youtube { background: #ff0000; color: #ffffff; }
+.social-btn-agendamento { background: var(--accent); color: #ffffff; }
 
 .link-card-pix-box { display: grid; gap: 10px; justify-items: center; padding: 14px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
 .link-card-pix-qr svg { display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
