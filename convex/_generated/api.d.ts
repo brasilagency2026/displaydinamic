@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as booking from "../booking.js";
 import type * as categories from "../categories.js";
 import type * as designs from "../designs.js";
 import type * as linkPages from "../linkPages.js";
@@ -20,6 +21,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  booking: typeof booking;
   categories: typeof categories;
   designs: typeof designs;
   linkPages: typeof linkPages;

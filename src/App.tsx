@@ -9,9 +9,11 @@ import Demo from "./pages/Demo";
 import WifiGuest from "./pages/WifiGuest";
 import LinkPageBuilder from "./pages/LinkPageBuilder";
 import LinkPagePublic from "./pages/LinkPagePublic";
+import BookingDashboard from "./pages/BookingDashboard";
+import BookingPublic from "./pages/BookingPublic";
 
 export default function App() {
-  const isPublicLinkPage = Boolean(useMatch("/p/:slug"));
+  const isPublicLinkPage = Boolean(useMatch("/p/:slug")) || Boolean(useMatch("/agendar/:slug"));
 
   return (
     <div className="app">
@@ -24,6 +26,7 @@ export default function App() {
             <a href="/#como-funciona">Como funciona</a>
             <a href="/#modelos">Modelos</a>
             <Link to="/cartao">Cartão Digital</Link>
+            <Link to="/agenda">Agenda</Link>
             <Link to="/quem-somos">Quem somos</Link>
             <Link to="/contato">Contato</Link>
           </nav>
@@ -37,6 +40,8 @@ export default function App() {
           <Route path="/cartao" element={<LinkPageBuilder />} />
           <Route path="/cartao/editar/:editToken" element={<LinkPageBuilder />} />
           <Route path="/p/:slug" element={<LinkPagePublic />} />
+          <Route path="/agenda" element={<BookingDashboard />} />
+          <Route path="/agendar/:slug" element={<BookingPublic />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/quem-somos" element={<About />} />
           <Route path="/contato" element={<Contact />} />

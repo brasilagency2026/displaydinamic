@@ -114,4 +114,69 @@ export default defineSchema({
   })
     .index("by_slug", ["slug"])
     .index("by_edit_token", ["editToken"]),
+
+  // Prestadores de serviço (autenticados via Clerk) para agendamento online
+  providers: defineTable({
+    tokenIdentifier: v.string(),
+    slug: v.string(),
+    businessName: v.string(),
+    description: v.optional(v.string()),
+    whatsappNumber: v.string(),
+    slotDurationMinutes: v.number(),
+    active: v.boolean(),
+    updatedAt: v.number(),
+  })
+    .index("by_token_identifier", ["tokenIdentifier"])
+    .index("by_slug", ["slug"]),
+
+  // Serviços oferecidos por cada prestador
+  bookingServices: defineTable({
+    providerId: v.id("providers"),
+    name: v.string(),
+    durationMinutes: v.number(),
+    priceCents: v.optional(v.number()),
+    active: v.boolean(),
+  }).index("by_provider", ["providerId"]),
+
+  // Regras semanais de disponibilidade (0 = Domingo .. 6 = Sábado)
+  availabilityRules: defineTable({
+    providerId: v.id("providers"),
+    dayOfWeek: v.number(),
+    enabled: v.boolean(),
+    startTime: v.string(),
+    endTime: v.string(),
+    breakStart: v.optional(v.string()),
+    breakEnd: v.optional(v.string()),
+  }).index("by_provider_and_day", ["providerId", "dayOfWeek"]),
+
+  // Datas bloqueadas / exceções de agenda
+  availabilityExceptions: defineTable({
+    providerId: v.id("providers"),
+    date: v.string(),
+    closed: v.boolean(),
+    note: v.optional(v.string()),
+  }).index("by_provider_and_date", ["providerId", "date"]),
+
+  // Agendamentos realizados pelos clientes (confirmados via WhatsApp)
+  appointments: defineTable({
+    providerId: v.id("providers"),
+    serviceId: v.optional(v.id("bookingServices")),
+    serviceName: v.string(),
+    date: v.string(),
+    startTime: v.string(),
+    endTime: v.string(),
+    customerName: v.string(),
+    customerWhatsapp: v.string(),
+    notes: v.optional(v.string()),
+    status: v.union(
+      v.literal("pendente"),
+      v.literal("confirmado"),
+      v.literal("cancelado"),
+      v.literal("concluido"),
+    ),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_provider_and_date", ["providerId", "date"])
+    .index("by_provider_and_status", ["providerId", "status"]),
 });

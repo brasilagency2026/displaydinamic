@@ -303,3 +303,189 @@ input[type="color"] { width: 64px; height: 38px; padding: 0; border: 1px solid #
   .admin-tabs { overflow-x: auto; }
   .admin-tab { white-space: nowrap; }
 }
+
+/* Booking & Agenda */
+.booking-dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.booking-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  background: #fff;
+  display: grid;
+  gap: 18px;
+}
+.booking-header { display: grid; gap: 6px; }
+.booking-share-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  margin-bottom: 18px;
+}
+.booking-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.booking-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.booking-pill {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.booking-pill.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.booking-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+.booking-slot-btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 10px 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.booking-slot-btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.booking-services-list { display: grid; gap: 10px; }
+.booking-service-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 400;
+}
+.booking-service-option:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.booking-service-option > div { display: grid; gap: 2px; }
+.booking-wa-btn { background: #168a4a; text-align: center; }
+.booking-summary {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.booking-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.booking-summary span { color: var(--muted); }
+.booking-panel { display: grid; gap: 16px; }
+.booking-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.booking-filter-row select { width: auto; min-width: 180px; }
+.booking-appointments-list { display: grid; gap: 12px; }
+.booking-appt-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.booking-appt-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.booking-appt-top h3 { margin: 4px 0; }
+.booking-appt-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.booking-appt-actions .btn { padding: 8px 14px; font-size: .88rem; }
+.booking-status {
+  font-size: .78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+}
+.status-pendente { background: #fff3bf; color: #8c6d1f; }
+.status-confirmado { background: #d3f9d8; color: #2b8a3e; }
+.status-concluido { background: #e7f5ff; color: #1864ab; }
+.status-cancelado { background: #ffe3e3; color: #c92a2a; }
+.booking-rules-grid { display: grid; gap: 12px; }
+.booking-rule-row {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+.booking-rule-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.booking-rule-times input[type="time"] {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid #ccd0d6;
+  border-radius: 8px;
+  width: 100%;
+}
+.booking-service-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.booking-exceptions-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.booking-exceptions-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.booking-exceptions-list .btn { padding: 6px 12px; font-size: .85rem; }
