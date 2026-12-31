@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from "@clerk/clerk-react";
+import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -745,9 +745,9 @@ export default function BookingDashboard() {
           <h1>Agenda & Agendamentos</h1>
         </div>
         {hasClerk && (
-          <SignedIn>
-            <UserButton afterSignOutUrl="/" />
-          </SignedIn>
+          <Show when="signed-in">
+            <UserButton />
+          </Show>
         )}
       </div>
 
@@ -762,7 +762,7 @@ export default function BookingDashboard() {
         </div>
       ) : (
         <>
-          <SignedOut>
+          <Show when="signed-out">
             <div className="booking-card">
               <h2>Acesse sua agenda</h2>
               <p className="hint">
@@ -782,10 +782,10 @@ export default function BookingDashboard() {
                 </SignUpButton>
               </div>
             </div>
-          </SignedOut>
-          <SignedIn>
+          </Show>
+          <Show when="signed-in">
             <DashboardContent />
-          </SignedIn>
+          </Show>
         </>
       )}
     </section>

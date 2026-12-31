@@ -10,8 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@clerk/clerk-react": "^5.61.12",
     "@clerk/localizations": "^4.30.0",
+    "@clerk/react": "^6.22.4",
     "convex": "^1.17.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
