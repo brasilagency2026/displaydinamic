@@ -742,7 +742,7 @@ export default function BookingDashboard() {
       <div className="booking-dashboard-header">
         <div>
           <span className="tag">Painel do Prestador</span>
-          <h1>Agenda & Agendamentos</h1>
+          <h1>Agendamentos</h1>
         </div>
         {hasClerk && (
           <Show when="signed-in">
