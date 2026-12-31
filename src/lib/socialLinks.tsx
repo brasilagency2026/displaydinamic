@@ -171,7 +171,7 @@ export const SOCIAL_CHANNELS: SocialChannelMeta[] = [
     key: "agendamento",
     label: "Agendamento",
     buttonLabel: "Agendar Horário",
-    placeholder: "Slug da sua agenda (ex.: barbearia-do-joao) ou link completo",
+    placeholder: "Slug ou link da sua agenda no DisplayJá (ex.: barbearia-do-joao)",
     className: "social-btn-agendamento",
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">

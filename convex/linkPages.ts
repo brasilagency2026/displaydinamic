@@ -185,22 +185,35 @@ function normalizeEmail(input: string): string {
 
 function normalizeAgendamento(input: string): string {
   const value = input.trim();
-  if (/^https?:\/\//i.test(value)) {
-    return normalizeHttpUrl(value, "Agendamento");
+  let rawSlug = value;
+
+  if (/^https?:\/\//i.test(value) || /^(www\.)?displayja\.com\.br\//i.test(value)) {
+    const url = new URL(normalizeHttpUrl(value, "Agendamento"));
+    const host = url.hostname.toLowerCase();
+    const isDisplayJa =
+      host === "displayja.com.br" ||
+      host === "www.displayja.com.br" ||
+      host === "localhost";
+    const match = /^\/agendar\/([a-z0-9-]+)\/?$/i.exec(url.pathname);
+    if (!isDisplayJa || !match) {
+      throw new Error(
+        "Agendamento: apenas o serviço de agendamento do DisplayJá é válido.",
+      );
+    }
+    rawSlug = match[1];
+  } else if (/^\/agendar\//i.test(value)) {
+    rawSlug = value.replace(/^\/agendar\//i, "");
   }
-  if (/^\/agendar\/[a-z0-9-]+$/i.test(value)) {
-    return value.toLowerCase();
-  }
-  if (/^(www\.)?displayja\.com\.br\//i.test(value)) {
-    return normalizeHttpUrl(value, "Agendamento");
-  }
-  const slug = value
+
+  const slug = rawSlug
     .toLowerCase()
     .replace(/^@/, "")
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+|-+$/g, "");
   if (slug.length < 3 || slug.length > 50) {
-    throw new Error("Agendamento: informe o link completo ou o slug da sua agenda (mín. 3 caracteres).");
+    throw new Error(
+      "Agendamento: informe o slug ou link da sua agenda no DisplayJá (mín. 3 caracteres).",
+    );
   }
   return `/agendar/${slug}`;
 }

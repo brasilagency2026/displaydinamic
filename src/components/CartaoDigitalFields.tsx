@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import LinkPageCard from "./LinkPageCard";
 import PixFields, {
   EMPTY_PIX_FORM,
@@ -201,6 +202,14 @@ export default function CartaoDigitalFields({
             onChange={(event) => updateChannel(channel.key, event.target.value)}
             placeholder={channel.placeholder}
           />
+          {channel.key === "agendamento" && (
+            <span className="hint">
+              Apenas o serviço de agendamento do DisplayJá é válido neste campo.{" "}
+              <Link to="/agenda" target="_blank">
+                Inscrever-se e criar sua agenda
+              </Link>
+            </span>
+          )}
         </label>
       ))}
 
