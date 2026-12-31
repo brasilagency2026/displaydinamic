@@ -186,6 +186,10 @@ export default function LinkPageBuilder() {
     <section className="container customize">
       <form className="form" onSubmit={onSubmit}>
         <h1>{isEditing ? "Editar Cartão Digital" : "Criar Cartão Digital com QR Code"}</h1>
+        <p className="notice">
+          O serviço de Cartão Digital é gratuito exclusivamente para clientes que adquiriram um
+          display em acrílico com a funcionalidade Cartão Digital.
+        </p>
         <p className="hint">
           Personalize o cabeçalho com o nome e o logo da sua empresa e adicione os canais
           de comunicação desejados. Apenas os canais preenchidos serão exibidos.

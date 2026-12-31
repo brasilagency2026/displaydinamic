@@ -751,6 +751,11 @@ export default function BookingDashboard() {
         )}
       </div>
 
+      <p className="notice" style={{ marginBottom: 18 }}>
+        O serviço de Agenda é gratuito para clientes que encomendaram um display em acrílico com a
+        funcionalidade Agendamento ou Cartão Digital.
+      </p>
+
       {!hasClerk ? (
         <div className="booking-card">
           <h2>Configuração do Clerk pendente</h2>
