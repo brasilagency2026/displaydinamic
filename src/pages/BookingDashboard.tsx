@@ -766,7 +766,7 @@ export default function BookingDashboard() {
             <div className="booking-card">
               <h2>Acesse sua agenda</h2>
               <p className="hint">
-                Entre com sua conta Clerk para configurar seus horários disponíveis, serviços e
+                Entre com sua conta para configurar seus horários disponíveis, serviços e
                 confirmar agendamentos pelo WhatsApp.
               </p>
               <div className="demo-actions">
